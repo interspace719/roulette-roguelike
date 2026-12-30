@@ -244,15 +244,20 @@
     phase = 'pay'; document.body.classList.remove('bigrun'); R.clearBets(S); stash = null; board(true); tray(); const g = R.goal(S), last = S.term === R.TERMS && !endless; W.landed = []; W.idle = true; $('combo').textContent = ''; T = null; dp = 0; dm = 1; calc();
     act('<button class="go" disabled>자릿세 내는 날</button>'); say(early ? `${fmt(g)}를 미리 낸다` : `집주인이 ${fmt(g)}를 받으러 왔다`); mood('boss'); boom(.7); await wait(900); if (R.money(S) < g) return lost();
     const old = { ...S.chips }; R.payRent(S); const out = []; for (const d in old) for (let i = 0; i < Math.min(8, old[d] - (S.chips[d] || 0)); i++) out.push(+d); await drain(out, $('goal')); tray(); head(); boom(1.3); kick($('goal').parentNode, 'zap'); await wait(500);
-    if (last) return ending(); rewards = `자릿세 ${fmt(g)}를 냈다. 새 밑천 ${fmt(R.limitOf(S.term + 1))}를 받았다. 상점에 새 물건이 들어왔다.${early ? ` 일찍 내서 무료 리셋 ${R.left(S)}개도 받았다.` : ''}`; nextTerm(early);
+    if (last) return ending(); nextTerm(early);
   }
-  const nextTerm = early => { R.advance(S, rnd, early); sel = 0; tray(); head(); relics(); offers = R.rollRelics(S, rnd); rerolled = false; relicPick(); };
+  const nextTerm = early => { const got = early ? R.left(S) : 0; R.advance(S, rnd, early); sel = 0; tray(); head(); relics(); offers = R.rollRelics(S, rnd); rerolled = false; rewards = '하나를 고른다. 상점에도 새 물건이 들어왔다.'; paidCard(got); };
+  // 납부가 끝난 것을 크게 알린다. 누를 때까지 기다린다
+  function paidCard(got) {
+    const n = S.term - 1; overlay(`<div class="paid"><h1>${n}회 납부 완료</h1>${endless ? '' : `<div class="pips">${Array.from({ length: R.TERMS }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`}<p>다음 자릿세<b>${fmt(R.goal(S))}</b></p><p>베팅 ${R.left(S)}번 뒤에 받으러 오겠습니다</p><small>새 밑천 ${fmt(R.limitOf(S.term))}를 받았다${got ? `. 일찍 내서 무료 리셋 ${got}개도 받았다` : ''}</small><button class="go" data-paid>다음</button></div>`);
+    boom(1.6); [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'square', .06, .12 + i * .08));
+  }
   // 유물 고르기
   function relicPick() {
     phase = 'relic'; look(); W.idle = true; mood('relic'); $('panel').className = ''; say('');
     const got = `<p>${rewards || '유물 하나로 시작한다. 5개까지 가진다.'}</p>`;
     $('panel').innerHTML = swapFor ? `<h2>유물 칸이 꽉 찼다</h2><p>${R.RELICS[swapFor].n}을(를) 받으려면 하나를 버린다.</p><div class="pickrow">${S.relics.map(r => card(r.id, 'data-drop')).join('')}</div>`
-      : `<h2>${rewards ? '자릿세 납부 완료' : '첫 유물'}</h2>${got}<div class="pickrow">${offers.map(id => card(id, 'data-take')).join('')}</div>`;
+      : `<h2>${rewards ? '새 유물' : '첫 유물'}</h2>${got}<div class="pickrow">${offers.map(id => card(id, 'data-take')).join('')}</div>`;
     act(swapFor ? '<button class="go" data-back>다른 유물 보기</button>' : `<button class="go k-g" data-re ${rerolled ? 'disabled' : ''}>다시 뽑기<small>${rerolled ? '이미 썼다' : '한 번 공짜'}</small></button>${rewards ? `<button class="go k-o" data-skip>안 받기<small>${fmt(R.skipGain(S))}를 받는다</small></button>` : ''}`);
   }
   const card = (id, at) => { const d = R.RELICS[id]; return `<button class="card big r-${d.r}" ${at}="${id}">${icon(id)}<span><b>${d.n}</b><small>${R.RARITY[d.r]}</small><span class="d">${d.d}</span></span></button>`; };
@@ -290,7 +295,7 @@
   // 입력
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; tone(420, .04, 'square', .03);
-    if (d.new !== undefined) return start(); if (d.endless !== undefined) { endless = true; $('over').hidden = true; return nextTerm(); }
+    if (d.new !== undefined) return start(); if (d.endless !== undefined) { endless = true; return nextTerm(true); } if (d.paid !== undefined) { $('over').hidden = true; return relicPick(); }
     if (b.id === 'info') return document.body.classList.toggle('info'); document.body.classList.remove('info');
     if (b.id === 'fast') { speed = speed % 3 + 1; return opts(); } if (b.id === 'mute') { if (mute) { mute = false; music = true; } else if (music) music = false; else mute = true; Music.set(music); return opts(); }
     if (b.id === 'again') { if (['bet', 'relic', 'shop', 'target'].includes(phase) && !busyShop) overlay('<h1>새 게임</h1><p>지금 판은 사라진다.</p><button class="go" data-new>새로 시작</button><button class="go" data-close>계속하기</button>'); return; }
