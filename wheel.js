@@ -26,7 +26,7 @@
 
   const sector = (a, b, r0, r1) => { g.beginPath(); g.arc(0, 0, Z * r1, a, b); g.arc(0, 0, Z * r0, b, a, true); g.closePath(); }, fill = c => { g.fillStyle = c; g.fill(); }, dot = (x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, TAU); fill(c); };
   // 겉면은 색 띠와 무늬로 보여 준다
-  const BAND = { silver: ['#9fb0b8', '#ffffff', '#9fb0b8'], gold: ['#d98a12', '#ffe680', '#d98a12'], holo: ['#5fe3ff', '#ff9cf5', '#fff27a'], aurora: ['#20d397', '#5b7cff', '#c04dff'], glaze: ['#0f94a4', '#9ffff6', '#0f94a4'], ring: ['#b9793c', '#e0a566', '#b9793c'], ink: ['#6a35a8', '#6a35a8'], spring: ['#ffc53a', '#ffc53a'] }, BOW = ['#f4483f', '#f58a1f', '#f7dc3e', '#36b37e', '#1593ea', '#9a4bd8'];
+  const BAND = { silver: ['#9fb0b8', '#ffffff', '#9fb0b8'], gold: ['#d98a12', '#ffe680', '#d98a12'], holo: ['#ff86dc', '#ff86dc'], aurora: ['#10214f', '#10214f'], glaze: ['#0f94a4', '#9ffff6', '#0f94a4'], ring: ['#b9793c', '#e0a566', '#b9793c'], ink: ['#6a35a8', '#6a35a8'], spring: ['#ffc53a', '#ffc53a'] }, BOW = ['#f4483f', '#f58a1f', '#f7dc3e', '#36b37e', '#1593ea', '#9a4bd8'];
   function coat({ p, a, b }, kind = p.coat, r1 = .62) {
     const at = (f, r) => [Math.cos(a + (b - a) * f) * Z * r, Math.sin(a + (b - a) * f) * Z * r]; if (kind === 'rainbow') {
       // 무지개가 안에서 밖으로 흐르고, 흰 빛이 비스듬히 훑고 지나간다
@@ -36,6 +36,9 @@
     }
     const cs = BAND[kind], q = g.createLinearGradient(...at(0, .55), ...at(1, .55)); cs.forEach((c, i) => q.addColorStop(i / (cs.length - 1), c)); sector(a, b, .46, r1); fill(q);
     if (kind === 'ring') { g.strokeStyle = '#6b3d14'; g.lineWidth = 1; for (const r of [.5, .54, .58]) { g.beginPath(); g.arc(0, 0, Z * r, a, b); g.stroke(); } }
+    // 홀로는 분홍 바탕에 흰 별, 오로라는 밤하늘에 초록 빛줄기. 무지개와도 헷갈리지 않게 색과 무늬를 모두 다르게 둔다
+    if (kind === 'holo') { const [x, y] = at(.5, .54), n = Math.min(Z * .075, (b - a) * Z * .24); g.beginPath(); for (let i = 0; i < 8; i++) { const t = i / 8 * TAU + (a + b) / 2, d = i % 2 ? n * .36 : n; g.lineTo(x + Math.cos(t) * d, y + Math.sin(t) * d); } g.closePath(); fill('#fff'); }
+    if (kind === 'aurora') for (const [f, r] of [[.2, .56], [.5, .61], [.8, .53]]) { g.beginPath(); g.moveTo(...at(f, .47)); g.lineTo(...at(f, r)); g.strokeStyle = '#38f0a0'; g.lineWidth = Math.max(1, (b - a) * Z * .09); g.stroke(); }
     if (kind === 'ink') for (let i = 0; i < 5; i++) dot(...at((i + .5) / 5, .54 + .035 * Math.sin(i * 4)), Z * (.014 + .01 * (i % 2)), '#1a0a2c');
     if (kind === 'spring') { g.beginPath(); for (let i = 0; i <= 8; i++) g.lineTo(...at((i + .4) / 8.8, i % 2 ? .59 : .5)); g.strokeStyle = INK; g.lineWidth = Math.max(1, Z * .016); g.stroke(); }
   }
@@ -50,7 +53,7 @@
   }
   function drawBall(a, r) { const x = Math.cos(a) * Z * r, y = Math.sin(a) * Z * r, z = Z * .05; dot(x + 1, y + z * .5, z, '#0008'); dot(x, y, z * 1.18, INK); dot(x, y, z, '#fff'); dot(x + z * .15, y + z * .2, z * .72, '#d5e2e8'); dot(x - z * .2, y - z * .25, z * .5, '#fff'); }
   // 테두리 전구: 오로라가 맞으면 빛이 돌고, 연속으로 맞을수록 붉게 달아오른다
-  const lamp = (i, now) => W.rim && now - W.rim < 700 ? BAND.aurora[(i + (now / 60 | 0)) % 3] : W.heat >= 6 ? '#ff5a36' : W.heat >= 3 ? '#ffb43a' : '#fffbe0';
+  const lamp = (i, now) => W.rim && now - W.rim < 700 ? ['#38f0a0', '#5b7cff', '#10214f'][(i + (now / 60 | 0)) % 3] : W.heat >= 6 ? '#ff5a36' : W.heat >= 3 ? '#ffb43a' : '#fffbe0';
   function draw(now) {
     requestAnimationFrame(draw); const dt = Math.min(50, now - last); last = now; if (!W.S) return;
     const bw = cv.clientWidth, bh = cv.clientHeight; PX = bh < 320 ? 1 : 2; const pw = Math.ceil(bw / PX), ph = Math.ceil(bh / PX); if (pw !== cv.width || ph !== cv.height) { cv.width = pw; cv.height = ph; }

@@ -3,11 +3,11 @@
    납부 10번을 다 내면 이긴다. 첫 납부는 베팅 5번 뒤이고 간격이 10번까지 조금씩 길어진다. 못 내면 진다. 돈이 되면 일찍 내도 되고, 남긴 베팅 수만큼 무료 리셋을 받는다.
    상점은 언제든 연다. 납부할 때마다 물건이 바뀌고, 베팅 4번마다 무료 리셋이 하나씩 쌓인다. */
 (function (root) {
-  const TERMS = 10, FREE = 4, BALLS = 1, SLOTS = 5, NUMS = 20, MIN_POCKETS = 14, MAX_BALLS = 9, START = 100;
+  const TERMS = 10, FREE = 4, BALLS = 1, SLOTS = 5, NUMS = 22, MIN_POCKETS = 14, MAX_BALLS = 9, START = 100;
   // 한 판에 걸 수 있는 돈(한도), 납부일에 내는 자릿세, 상점 값. 값은 한도의 몇 배인지로 적는다
   // term은 몇 번째 납부인지다. GAPS는 그 납부까지 거는 횟수, RENT는 달러 그대로다
   const GAPS = [5, 5, 6, 7, 7, 8, 8, 9, 10, 10];
-  const LIMITS = [10, 25, 60, 150, 400, 1000, 2500, 6000, 15000, 40000], RENT = [50, 150, 500, 2000, 11000, 55000, 250000, 1100000, 5000000, 22000000], PRICE = [3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5], TIERS = 6;
+  const LIMITS = [10, 25, 60, 150, 400, 1000, 2500, 6000, 15000, 40000], RENT = [50, 150, 500, 2000, 11000, 55000, 250000, 1100000, 5000000, 22000000], PRICE = [3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5], TIERS = 6, UP_MAX = 5; // UP_MAX: 배당은 종류마다 이만큼만 올린다
   const DENS = []; for (let p = 1; p < 1e21; p *= 1000) DENS.push(p, 5 * p, 25 * p, 100 * p, 500 * p);
 
   // 베팅: 맞은 칩이 몇 배로 돌아오는지(배당), 강화 한 번에 오르는 양
@@ -20,9 +20,9 @@
   // 큰판: 납부 사이마다 한 번, 그 판만 한도가 BIG배가 되고 공을 하나 더 던진다. S.big은 '' 안 씀, 'on' 켬, 'used' 씀
   const BIG = 3;
   const KEYS = {
-    red: ['color', '빨강'], black: ['color', '검정'], odd: ['parity', '홀수'], even: ['parity', '짝수'], low: ['half', '1~10'], high: ['half', '11~20'],
+    red: ['color', '빨강'], black: ['color', '검정'], odd: ['parity', '홀수'], even: ['parity', '짝수'], low: ['half', '1~11'], high: ['half', '12~22'],
     ro: ['both', '빨강 홀수'], re: ['both', '빨강 짝수'], bo: ['both', '검정 홀수'], be: ['both', '검정 짝수'],
-    t1: ['third', '1~6'], t2: ['third', '7~13'], t3: ['third', '14~20'],
+    t1: ['third', '1~7'], t2: ['third', '8~14'], t3: ['third', '15~22'],
   };
   for (let i = 1; i <= NUMS; i++) KEYS['n' + i] = ['num', i + '번'];
   KEYS.n0 = ['num', '0번'];
@@ -85,7 +85,7 @@
     prism: { n: '프리즘', r: 'l', d: '초록 0까지 모든 칸을 빨강이면서 검정으로 친다' },
     // o: 번호에 안 건 판에서만 듣는다
     tint: { n: '색안경', r: 'c', o: 1, d: '색을 맞히면 배율 +0.25' },
-    painter: { n: '페인트공', r: 'c', o: 1, d: '한 색이 12칸 이상일 때 그 색을 맞히면 배율 +0.4' },
+    painter: { n: '페인트공', r: 'c', o: 1, d: '한 색이 26칸 이상일 때 그 색을 맞히면 배율 +0.4' },
     signal: { n: '신호등', r: 'u', o: 1, d: '지난 공과 다른 색으로 맞히면 배율 ×1.4' },
     minor: { n: '소수파', r: 'u', o: 1, d: '판에 더 적은 색을 맞히면 배율 ×1.6' },
     spread: { n: '번지는 물감', r: 'r', o: 1, d: '베팅 4번마다 한 번, 색을 맞히면 옆 칸 하나가 그 색이 된다' },
@@ -109,23 +109,25 @@
   const has = (S, id) => S.relics.find(r => r.id === id);
   // 번호에 걸면 쉬는 유물용. 지금 들으면 유물을, 쉬면 undefined를 준다
   const awake = (S, id) => Object.keys(S.bets).some(k => KEYS[k][0] === 'num') ? undefined : has(S, id);
-  const limitOf = t => t <= TERMS ? LIMITS[t - 1] : LIMITS[TERMS - 1] * 2.5 ** (t - TERMS), baseLimit = S => limitOf(S.term), at = (A, t) => A[Math.min(t, TERMS) - 1];
+  const limitOf = t => t <= TERMS ? LIMITS[t - 1] : LIMITS[TERMS - 1] * 2 ** (t - TERMS), baseLimit = S => limitOf(S.term), at = (A, t) => A[Math.min(t, TERMS) - 1];
   // 쓰는 칩 단위 6개. 제일 작은 단위가 모든 금액의 최소 단위다
   const unitOf = r => DENS.findLast(d => d === 1 || d <= limitOf(r) / 50), unit = S => unitOf(S.term), dens = S => { const i = DENS.indexOf(unit(S)); return DENS.slice(i, i + TIERS); };
   const roundTo = (S, v) => Math.round(v / unit(S)) * unit(S);
-  const goal = S => Math.ceil(at(RENT, S.term) * 4 ** Math.max(0, S.term - TERMS) * (has(S, 'pig') ? .75 : 1) / unit(S)) * unit(S);
+  // 끝없이 모드의 자릿세는 납부마다 4배, 6배, 8배로 점점 가파르게 오른다
+  const steep = t => { let x = 1; for (let i = 1; i <= t - TERMS; i++) x *= 2 + 2 * i; return x; };
+  const goal = S => Math.ceil(at(RENT, S.term) * steep(S.term) * (has(S, 'pig') ? .75 : 1) / unit(S)) * unit(S);
   const left = S => at(GAPS, S.term) - S.spin, due = S => left(S) <= 0;
   const junk = S => ({ id: S.nid++, num: 0, color: '', size: 'mid', coat: '', bonus: 0, junk: true });
   const insert = (S, p, rnd) => S.wheel.splice(rnd() * (S.wheel.length + 1) | 0, 0, p);
 
   function newGame(rnd) {
-    // 색은 번갈아 놓고, 색과 홀짝의 네 조합이 5칸씩 되게 번호를 나눈다
-    const pool = [1, 0].map(o => shuffle(Array.from({ length: NUMS }, (_, i) => i + 1).filter(n => n % 2 === o), rnd)), cut = NUMS / 4, sides = [[...pool[0].slice(0, cut), ...pool[1].slice(cut)], [...pool[0].slice(cut), ...pool[1].slice(0, cut)]].map(a => shuffle(a, rnd)), nums = Array.from({ length: NUMS }, (_, i) => sides[i % 2][i >> 1]), zero = { id: NUMS, num: 0, zero: true, color: 'green', size: 'mid', coat: '', bonus: 0 };
+    // 번호마다 빨강 한 칸, 검정 한 칸이다. 색은 번갈아 놓고 번호는 섞는다
+    const n = NUMS * 2, sides = [0, 1].map(() => shuffle(Array.from({ length: NUMS }, (_, i) => i + 1), rnd)), nums = Array.from({ length: n }, (_, i) => sides[i % 2][i >> 1]), zero = { id: n, num: 0, zero: true, color: 'green', size: 'mid', coat: '', bonus: 0 };
     const S = {
-      term: 1, spin: 0, turn: 0, free: 0, spent: 0, thrown: 0, best: 0, nid: NUMS + 1, wheel: nums.map((num, id) => ({ id, num, color: id % 2 ? 'black' : 'red', size: 'mid', coat: '', bonus: 0 })),
+      term: 1, spin: 0, turn: 0, free: 0, spent: 0, thrown: 0, best: 0, nid: n + 1, wheel: nums.map((num, id) => ({ id, num, color: id % 2 ? 'black' : 'red', size: 'mid', coat: '', bonus: 0 })),
       chips: {}, bets: {}, last: {}, lastKeys: '', relics: [], up: { color: 0, parity: 0, both: 0, half: 0, third: 0, num: 0 }, recent: [], nudged: 0, lucky: false, pinned: false, buys: 0, big: '', rolls: 0, shop: null,
     };
-    S.wheel.splice(rnd() * (NUMS + 1) | 0, 0, zero); S.chips = change(S, START, 14); return S;
+    S.wheel.splice(rnd() * (n + 1) | 0, 0, zero); S.chips = change(S, START, 14); return S;
   }
 
   // 칩 통: {단위: 개수}. 가진 돈은 언제나 칩의 합이다
@@ -173,7 +175,7 @@
     switch (key) {
       case 'red': case 'black': return isColor(S, p, key); case 'odd': return n % 2 === 1; case 'even': return n % 2 === 0;
       case 'ro': case 're': case 'bo': case 'be': return isColor(S, p, key[0] === 'r' ? 'red' : 'black') && n % 2 === +(key[1] === 'o');
-      case 'low': return n <= NUMS / 2; case 'high': return n > NUMS / 2; case 't1': return n <= 6; case 't2': return n > 6 && n <= 13; case 't3': return n > 13;
+      case 'low': return n <= NUMS / 2; case 'high': return n > NUMS / 2; case 't1': return n <= 7; case 't2': return n > 7 && n <= 14; case 't3': return n > 14;
     }
     return key === 'n' + n;
   }
@@ -242,7 +244,7 @@
     const out = [], H = r => has(S, r), ev = (k, v, src) => { if (!v || (k === 'mul' && v === 1)) return; if (k === 'add') T.mult += v; else T.mult *= v; if (T.win) out.push({ k, v, src }); };
     const all = [...T.prev, ...T.balls], c = combo(S, T.prev, T.balls), on = r => awake(S, r), notes = []; if (c === 'mono' && on('domino')) { const v = roundTo(S, baseLimit(S) * .5); T.win += v; out.push({ k: 'win', v, src: 'domino' }); }
     const count = f => S.wheel.filter(f).length, other = T.color === 'red' ? 'black' : 'red', same = count(p => p.color === T.color), prev = pocket(S, T.prev[T.prev.length - 1]);
-    if (T.color && on('tint')) ev('add', .25, 'tint'); if (T.color && on('painter') && same >= 12) ev('add', .4, 'painter');
+    if (T.color && on('tint')) ev('add', .25, 'tint'); if (T.color && on('painter') && same >= 26) ev('add', .4, 'painter');
     if (T.parity && on('mate')) ev('add', .25, 'mate'); if (T.parity === 'odd' && on('loner')) ev('add', prev && prev.num && prev.num % 2 === 0 ? .5 : .2, 'loner');
     if (H('roll')) { H('roll').x = T.any ? Math.min(.6, H('roll').x + .1) : 0; if (on('roll')) ev('add', H('roll').x, 'roll'); }
     if (H('fickle')) ev('add', .5 * T.used, 'fickle'); if (H('save') && !T.used) ev('add', .2, 'save'); if (H('wallet')) ev('add', walletX(S), 'wallet');
@@ -286,7 +288,7 @@
   // 상점 리셋. 쌓인 무료 리셋부터 쓴다. 무료 리셋은 오른 물건값도 되돌린다
   function reroll(S, rnd) { if (S.free) { S.free--; S.buys = 0; } else { pay(S, rollPrice(S)); S.rolls++; } rollShop(S, rnd); }
   function rollShop(S, rnd) {
-    const ups = [], bets = shuffle(Object.keys(BETS), rnd).slice(0, 2).map(k => ({ k, sold: false }));
+    const ups = [], bets = shuffle(Object.keys(BETS).filter(k => S.up[k] < UP_MAX), rnd).slice(0, 2).map(k => ({ k, sold: false }));
     while (ups.length < 4) { const k = weighted(Object.keys(UPS).filter(k => S.term >= Math.min(UPS[k].from || 1, 2) && !ups.some(o => o.k === k)), k => UPS[k].w, rnd); ups.push({ k, sold: false }); }
     S.shop = { ups, bets, cut: false }; // cut: 이 상점에서 칸 없애기를 샀는지
   }
@@ -307,5 +309,5 @@
   }
   const remove = (S, id) => { S.wheel = S.wheel.filter(p => p.id !== id); S.shop.cut = true; };
 
-  root.R = { DUO, BIG, toggleBig, RENT, GAPS, FREE, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, ready, upPrice, skipGain, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
+  root.R = { DUO, BIG, UP_MAX, toggleBig, RENT, GAPS, FREE, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, ready, upPrice, skipGain, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
 })(typeof window === 'undefined' ? globalThis : window);
