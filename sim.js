@@ -23,7 +23,7 @@ function play(deck, H, stop) {
     for (const o of S.shop.bets) if (kinds.includes(o.k) && ok(R.betPrice(S, o.k))) { buy(R.betPrice(S, o.k)); S.up[o.k]++; }
     const top = best()[0], paint = deck === 'both' ? (top[0] === 'r' ? 'red' : 'black') : ['color', 'duo'].includes(deck) ? best().find(k => R.KEYS[k][0] === 'color') : '';
     for (const o of S.shop.ups) { const u = R.UPS[o.k], dye = ['red', 'black'].includes(o.k); if (['thin', 'swap', 'num'].includes(o.k) || dye && o.k !== paint || !ok(R.upPrice(S, o.k))) continue; const ids = S.wheel.filter(p => !p.temp && !p.zero).map(p => [p.id, (dye ? -1 : 1) * value(p) + (rnd() - .5) * (rnd() < H.blur ? 50 : .1)]).sort((a, b) => b[1] - a[1]).slice(0, u.pick).map(p => p[0]); buy(R.upPrice(S, o.k)); R.applyUp(S, o.k, ids); }
-    while (S.wheel.length > R.MIN_POCKETS && ok(R.removePrice(S))) { buy(R.removePrice(S)); R.remove(S, S.wheel.filter(p => !p.zero && !p.temp).sort((a, b) => value(a) - value(b))[0].id); }
+    if (!S.shop.cut && S.wheel.length > R.MIN_POCKETS && ok(R.removePrice(S))) { buy(R.removePrice(S)); R.remove(S, S.wheel.filter(p => !p.zero && !p.temp).sort((a, b) => value(a) - value(b))[0].id); }
   };
   R.rollShop(S, rnd); relic();
   for (;;) {

@@ -52,10 +52,27 @@
     trio: '<circle cx="24" cy="13" r="10"/><circle cx="13" cy="33" r="10" fill="#ff9d2e"/><circle cx="35" cy="33" r="10" fill="#d23c25"/>', prism: '<path d="M30 28l17-7v5z" fill="#d23c25"/><path d="M30 30l17-3v6z" fill="#f0b429"/><path d="M30 32l17 2v6z" fill="#2f7de0"/><path d="M20 7 38 41H2z"/>',
   };
   Object.assign(ART, { pig: '<path d="M9 18 8 7l9 5zM10 38v7h7v-6M30 39v6h7v-9" fill="#ff8fa3"/><ellipse cx="24" cy="27" rx="19" ry="14" fill="#ff8fa3"/><ellipse cx="9" cy="28" rx="6" ry="7" fill="#ffc2cc"/><path d="M21 14h12"/><circle cx="18" cy="22" r="1.5"/>', bun: '<path d="M4 24c8-16 26-15 31-3l10-9v27l-10-8C29 42 10 40 4 24z" fill="#e39a45"/><path d="M19 14c5 6 5 14 0 21M27 15c4 6 4 12 0 18" fill="none"/><circle cx="11" cy="23" r="2"/>', stair: '<path d="M3 45V34h11V24h11V14h11V5h9v40z" fill="#f7be3e"/>' });
+  Object.assign(ART, {
+    tint: '<circle cx="13" cy="26" r="10" fill="#d23c25"/><circle cx="35" cy="26" r="10" fill="#2f7de0"/><path d="M22 23q2-3 4 0M3 24 6 12M45 24l-3-12" fill="none"/>',
+    painter: '<path d="M6 5h32v13H6z" fill="#d23c25"/><path d="M38 11h6v12H24v6" fill="none"/><path d="M20 29h8v16h-8z"/>',
+    signal: '<path d="M14 3h20v42H14z"/><circle cx="24" cy="12" r="5" fill="#d23c25"/><circle cx="24" cy="24" r="5" fill="#ff9d2e"/><circle cx="24" cy="36" r="5" fill="#1f9a5a"/>',
+    minor: '<circle cx="11" cy="13" r="7" fill="#17130e"/><circle cx="29" cy="11" r="7" fill="#17130e"/><circle cx="12" cy="33" r="7" fill="#17130e"/><circle cx="33" cy="32" r="12" fill="#d23c25"/>',
+    spread: '<path d="M22 4c9 12 14 17 14 26a14 14 0 0 1-28 0C8 21 13 16 22 4z" fill="#d23c25"/><path d="M38 34c4 5 6 7 6 10a5 5 0 0 1-10 0c0-3 2-5 4-10z" fill="#d23c25"/><path d="M15 29a8 8 0 0 0 6 8" fill="none"/>',
+    mate: '<path d="M14 15 7 45h16l1-14 1 14h16l-7-30z"/><circle cx="15" cy="11" r="8"/><circle cx="33" cy="11" r="8" fill="#ff9d2e"/>',
+    chop: '<path d="M13 3h6l-3 42h-3zM29 3h6v42h-3z"/><path d="M12 14h7M29 14h6" stroke="#d23c25" stroke-width="5"/>',
+    loner: '<circle cx="24" cy="12" r="9"/><path d="M11 45c0-16 4-22 13-22s13 6 13 22z"/><path d="M21 32l4-3v12" fill="none"/>',
+    rabbit: '<path d="M13 22C7 8 9 2 13 3c4 0 6 8 6 17M35 22c6-14 4-20 0-19-4 0-6 8-6 17"/><circle cx="24" cy="31" r="14"/><circle cx="19" cy="29" r="1.6"/><circle cx="29" cy="29" r="1.6"/><path d="M22 35h4l-2 3z" fill="#ff8fa3"/>',
+    scale: '<path d="M22 6h4v32h-4zM13 38h22v6H13z"/><path d="M6 13h36M10 13 4 28M10 13l6 15M38 13l-6 15M38 13l6 15" fill="none"/><path d="M2 28h16l-4 6H6zM30 28h16l-4 6h-8z" fill="#f7be3e"/>',
+    ember: '<path d="M25 3c2 10 14 15 14 28a15 14 0 0 1-30 0c0-8 5-10 7-17 3 3 4 5 4 8 4-5 6-10 5-19z" fill="#d23c25"/><path d="M24 26c5 6 6 8 6 12a6 6 0 0 1-12 0c0-4 3-6 6-12z" fill="#ff9d2e"/>',
+    domino: '<path d="M4 6h12v38H4z"/><path d="M4 25h12"/><circle cx="10" cy="15" r="1.6"/><circle cx="10" cy="34" r="1.6"/><path d="M20 12l11-4 12 32-11 4z"/><path d="M26 28l11-4"/><circle cx="28" cy="17" r="1.6"/><circle cx="35" cy="34" r="1.6"/>',
+    roll: '<path d="M3 44 18 4h12l15 40z" fill="#17130e"/><path d="M24 8v6M24 20v7M24 33v9" fill="none" stroke="#f7be3e" stroke-width="4"/><path d="M4 44 19 4M44 44 29 4" fill="none" stroke="#dcd5c6" stroke-width="4"/>',
+    pin: '<path d="M10 34 34 6c6-4 11 3 7 8L17 39" fill="none" stroke="#dcd5c6" stroke-width="5"/><circle cx="12" cy="37" r="7"/><path d="M31 3l13 10-6 7L26 9z" fill="#d23c25"/>',
+    devote: '<path d="M24 44C8 32 3 24 4 15 6 4 19 3 24 13 29 3 42 4 44 15c1 9-4 17-20 29z" fill="#d23c25"/><path d="M12 14c1-3 3-4 5-4" fill="none" stroke="#fff"/>',
+  });
   const TINT = ['#fff', '#ffe08a', '#a8ecff', '#c9f5c9', '#ffd0dc'], PIX = {};
   const icon = id => `<img class="ic" alt="" src="${PIX[id]}">`;
   const bake = id => new Promise(done => { const t = TINT[Object.keys(ART).indexOf(id) % TINT.length], i = new Image(); i.onload = () => { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 40; x.drawImage(i, 0, 0, 40, 40); const d = x.getImageData(0, 0, 40, 40); for (let k = 3; k < d.data.length; k += 4) d.data[k] = d.data[k] > 120 ? 255 : 0; x.putImageData(d, 0, 0); PIX[id] = c.toDataURL(); done(); }; i.onerror = () => { PIX[id] = ''; done(); }; i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="-2 -2 52 52" fill="${t}" stroke="#12191c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${ART[id].replaceAll('#dcd5c6', t).replaceAll('#17130e', '#12191c').replaceAll('#d23c25', '#f4483f')}</svg>`); });
-  const live = r => { const v = Math.round(r.x * 100) / 100; return r.id === 'bun' || r.id === 'snow' ? `지금 ×${v}` : R.RELICS[r.id].g && r.id !== 'patina' ? `지금 +${v}` : r.id === 'wallet' ? `지금 +${dec(R.walletX(S))}` : r.id === 'guest' ? `${7 - S.thrown % 7}번째 뒤` : ''; };
+  const live = r => { const v = Math.round(r.x * 100) / 100; return r.id === 'bun' || r.id === 'snow' ? `지금 ×${v}` : R.RELICS[r.id].g && r.id !== 'patina' ? `지금 +${v}` : r.id === 'wallet' ? `지금 +${dec(R.walletX(S))}` : r.id === 'guest' ? `${7 - S.thrown % 7}번째 뒤` : r.id === 'spread' ? r.x >= R.FREE ? '지금 번진다' : `${R.FREE - r.x}판 뒤` : r.id === 'pin' ? S.pinned ? '이번에는 썼다' : '남아 있다' : ''; };
 
   // 이펙트: 맞은 자리와 유물에서만 터진다
   const kick = (el, c) => { if (!el) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
@@ -76,13 +93,13 @@
   // 카지노 전광판처럼 최근에 나온 번호를 보여 준다. 맨 위가 방금 나온 공이다
   function recent() {
     const ids = (T ? [...T.prev, ...T.balls] : S.recent).filter(id => R.pocket(S, id)), run = ids.length ? R.streak(S, ids) : 0;
-    $('recent').innerHTML = ids.slice(-16).reverse().map((id, i) => { const p = R.pocket(S, id); return `<i class="${p.junk ? 'junk' : p.color}${run > 1 && i < run ? ' run' : ''}">${p.junk ? '꽝' : p.num}</i>`; }).join('');
+    $('recent').innerHTML = ids.slice(-16).reverse().map((id, i) => { const p = R.pocket(S, id); return `<i class="${p.coat === 'rainbow' ? 'bow' : p.junk ? 'junk' : p.color}${run > 1 && i < run ? ' run' : ''}">${p.junk ? '꽝' : p.num}</i>`; }).join('');
   }
   function relics() {
     $('relics').innerHTML = Array.from({ length: R.SLOTS }, (_, i) => { const r = S.relics[i]; if (!r) return '<div class="slot"></div>'; const d = R.RELICS[r.id], l = live(r); return `<button class="joker r-${d.r}" data-r="${r.id}">${icon(r.id)}<b>${d.n}</b><span>${d.d} ${l ? `<em>${l}</em>` : ''}</span></button>`; }).join('');
   }
   // 이번 판으로 자릿세를 채우거나 최고 기록을 넘으면 점수판에 불이 붙는다
-  const calc = () => { for (const [id, t] of [['pts', fmt(dp)], ['mult', dec(dm)]]) { $(id).textContent = t; $(id).classList.toggle('long', t.length > 5); } const w = dp * dm, m = R.money(S), g = R.goal(S); $('calc').classList.toggle('fire', phase === 'spin' && w > 0 && ((m < g && m + w >= g) || (S.best > 0 && w > S.best))); };
+  const calc = () => { for (const [id, t] of [['pts', fmt(dp)], ['mult', dec(dm)]]) { const e = $(id); e.textContent = t; e.classList.toggle('long', t.length > 5); e.style.fontSize = ''; const k = (e.clientWidth - 6) / e.scrollWidth; if (e.scrollWidth > e.clientWidth) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * k + 'px'; } const w = dp * dm, m = R.money(S), g = R.goal(S); $('calc').classList.toggle('fire', phase === 'spin' && w > 0 && ((m < g && m + w >= g) || (S.best > 0 && w > S.best))); };
 
   // 칩 통: 단위마다 한 줄로 쌓인다. 날아오는 중인 칩(pend)은 도착해야 보인다
   const COLOR = ['#e4ebee', '#f4483f', '#36b37e', '#3a4a52', '#9a4bd8', '#f7be3e', '#1593ea', '#f58a1f'], colorOf = d => COLOR[R.DENS.indexOf(+d) % COLOR.length], darkText = d => ['#e4ebee', '#f7be3e'].includes(colorOf(d));
@@ -100,7 +117,7 @@
   // tier가 높을수록 칩이 많고 빨라지고 음이 올라간다. 아무리 많이 따도 3초를 안 넘긴다. 2부터는 한 번 멈췄다가 남은 칩이 한꺼번에 떨어진다
   const RAIN = [{ n: 16, ms: 750 }, { n: 28, ms: 1150 }, { n: 64, ms: 1950 }, { n: 150, ms: 2850 }], SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
   async function rain(chips, [ox, oy], tier = 0) {
-    const list = []; total = Object.values(chips).reduce((a, b) => a + b, 0), { n: most, ms } = RAIN[tier]; if (!total) return; // 날아가는 칩 하나가 여러 개를 나른다. 모자라면 빈 칩으로 채운다
+    const list = [], total = Object.values(chips).reduce((a, b) => a + b, 0), { n: most, ms } = RAIN[tier]; if (!total) return; // 날아가는 칩 하나가 여러 개를 나른다. 모자라면 빈 칩으로 채운다
     for (const d in chips) if (chips[d]) { const c = chips[d], f = Math.min(tier < 2 ? c : 1e9, Math.max(1, Math.round(c / total * most))); for (let i = 0; i < f; i++) list.push([+d, Math.floor(c * (i + 1) / f) - Math.floor(c * i / f)]); }
     if (calm) { tray(); head(); return; }
     list.sort((a, b) => a[0] - b[0]); for (const [d, k] of list) pend[d] = (pend[d] || 0) + k; tray(); head(); clink = 0; let left = list.length, lastClink = 0;
@@ -138,12 +155,13 @@
 
   // 베팅판
   function board(lock) {
-    const cell = (k, cls, label) => { const n = R.stake(S, k), c = R.chance(S, k), top = n && Math.max(...S.bets[k]); return `<div class="cell ${cls} ${n ? 'on' : ''}" data-cell="${k}"><button data-bet="${k}" ${lock || (!c && !n) ? 'disabled' : ''}><b>${label}</b>${c ? `<span>${dec(R.betVal(S, k))}배<i> ${Math.round(c * 100)}%</i></span>` : '없음'}</button>${n ? `<button class="stake${darkText(top) ? ' dk' : ''}" style="--c:${colorOf(top)}" data-off="${k}" ${lock ? 'disabled' : ''} aria-label="${R.KEYS[k][1]}에서 칩 빼기">${big(n)}</button>` : ''}</div>`; };
+    const cell = (k, cls, label) => { const n = R.stake(S, k), c = R.chance(S, k), top = n && Math.max(...S.bets[k]); return `<div class="cell ${cls} ${n ? 'on' : ''}" data-cell="${k}"><button data-bet="${k}" ${lock || (!c && !n) ? 'disabled' : ''}><b>${label}</b>${c ? `<span>${dec(R.betVal(S, k))}배</span>` : '없음'}</button>${n ? `<button class="stake${darkText(top) ? ' dk' : ''}" style="--c:${colorOf(top)}" data-off="${k}" ${lock ? 'disabled' : ''} aria-label="${R.KEYS[k][1]}에서 칩 빼기">${big(n)}</button>` : ''}</div>`; };
     const used = R.staked(S), lim = R.limit(S);
     let h = `<div class="stakes"><span>건 돈 <b>${fmt(used)}</b> / 한도 ${fmt(lim)}</span>${lock ? '' : `<button data-max ${(used || Object.keys(S.last).length) && used < Math.min(lim, used + R.money(S)) ? '' : 'disabled'}>최대로</button><button data-double ${used ? '' : 'disabled'}>2배</button><button data-clear ${used ? '' : 'disabled'}>빼기</button>`}<button id="info">족보</button></div><div id="board">` + cell('n0', 'zero green', 0);
-    for (let r = 0; r < 3; r++) {
-      for (let i = r * 6 + 1; i <= r * 6 + 6; i++) { const ps = S.wheel.filter(p => p.num === i), cs = new Set(ps.map(p => p.color)); h += cell('n' + i, cs.size > 1 ? 'both' : ps.length ? [...cs][0] : 'none', i); }
-      h += cell('t' + (r + 1), 'wide', R.KEYS['t' + (r + 1)][1]);
+    for (const [r, [from, to]] of [[1, 6], [7, 13], [14, 20]].entries()) {
+      h += `<div class="nums" style="--n:${to - from + 1}">`;
+      for (let i = from; i <= to; i++) { const ps = S.wheel.filter(p => p.num === i), cs = new Set(ps.map(p => p.color)); h += cell('n' + i, cs.size > 1 ? 'both' : ps.length ? [...cs][0] : 'none', i); }
+      h += '</div>' + cell('t' + (r + 1), 'wide', R.KEYS['t' + (r + 1)][1]);
     }
     h += `<div class="bot">${[['red', 'red'], ['black', 'black'], ['odd', ''], ['even', ''], ['low', ''], ['high', '']].map(([k, c]) => cell(k, c + ' wide', R.KEYS[k][1])).join('')}</div><div class="bot mix">${[['ro', 'red'], ['re', 'red'], ['bo', 'black'], ['be', 'black']].map(([k, c]) => cell(k, c + ' wide', R.KEYS[k][1])).join('')}</div></div>`;
     h += `<div id="combos">${Object.keys(R.COMBOS).map(c => `<div title="${{ mono: '같은 색이 3번 연속. 더 이어지면 커진다', pair: '최근 공 3개 중 같은 번호 2개', run: '최근 공 3개가 7, 8, 9처럼 이어짐', triple: '최근 공 3개가 같은 번호' }[c]}"><span>${R.COMBOS[c].n}</span><b>×${dec(R.comboX(S, c))}${c === 'mono' ? '+' : ''}</b></div>`).join('')}<div data-duo title="공 하나가 색과 홀짝에 건 칩을 둘 다 맞힐 때마다"><span>색+홀짝</span><b>+${R.DUO}</b></div></div><div id="limits"><span>납부마다 한도</span>${[0, 1, 2, 3, 4].map(i => i + S.term - (S.term - 1) % 5).map(t => `<b class="${t === S.term ? 'now' : ''}">${fmt(R.limitOf(t))}</b>`).join('')}</div>`;
@@ -180,7 +198,7 @@
   }
   // 이 칸에 들어가면 큰 족보가 되는 칸
   const reach = () => S.wheel.filter(p => ['run', 'triple'].includes(R.combo(S, T.prev, [...T.balls, p.id]))).map(p => p.id);
-  const tag = id => { const p = R.pocket(S, id); return `<i class="${p.junk ? 'junk' : p.color}">${p.junk ? '꽝' : p.num}</i>`; };
+  const tag = id => { const p = R.pocket(S, id); return p.coat === 'rainbow' ? '<i class="bow">무지개</i>' : `<i class="${p.junk ? 'junk' : p.color}">${p.junk ? '꽝' : p.num}</i>`; };
 
   async function shoot() {
     phase = 'spin'; look(true); if (S.big === 'on') { act('<button class="go" disabled>큰판!</button>'); const all = Object.values(S.bets).flat(), pile = []; for (let i = 0; i < 26; i++) pile.push(all[i % all.length]); await drain(pile, $('cv')); boom(1.6); } const drum = f => { for (let i = 0; i < 14; i++) noise(.05, .1 + i * .012, 240, i * f); };
@@ -195,7 +213,7 @@
         let id = ids[i]; const rest = ids.slice(i + 1), show = now => { W.landed = [...T.balls, ...now, ...rest]; W.ball = null; W.more = []; };
         if (i) { show([]); await W.hop(id); } thunk(); show([id]);
         while (R.nudgesLeft(S) > 0) {
-          phase = 'nudge'; const a = R.beside(S, id, -1), b = R.beside(S, id, 1); say(`${R.pocket(S, id).junk ? '꽝' : R.pocket(S, id).num + '번'}에 들어갔다. 옆 칸으로 밀 수 있다`);
+          phase = 'nudge'; const a = R.beside(S, id, -1), b = R.beside(S, id, 1); say(`${R.pocket(S, id).coat === 'rainbow' ? '무지개' : R.pocket(S, id).junk ? '꽝' : R.pocket(S, id).num + '번'}에 들어갔다. 옆 칸으로 밀 수 있다`);
           act(`<button class="go k-o" data-n="-1">◀ ${tag(a)}<small>왼쪽으로 밀기</small></button><button class="go" data-n="0">그대로 ${tag(id)}<small>이번 라운드 밀기 ${R.nudgesLeft(S)}번</small></button><button class="go k-o" data-n="1">${tag(b)} ▶<small>오른쪽으로 밀기</small></button>`);
           const d = await new Promise(r => { choose = r; }); choose = null; phase = 'spin'; if (!d) break;
           id = R.nudge(S, T, id, d); tone(220, .16, 'sine', .25, 0, 480); head(); show([]); await W.hop(id); thunk(); show([id]);
@@ -248,7 +266,7 @@
     const row = (at, sw, n, d, cost, off) => `<button class="card" ${at} ${off || cost > free ? 'disabled' : ''}>${sw}<span><b>${n}</b><br>${d}</span><span class="cost">${off ? '샀다' : fmt(cost)}</span></button>`;
     $('panel').innerHTML = `<h2>상점</h2><p>${have >= R.goal(S) ? '자릿세를 내고도 ' + fmt(have - R.goal(S)) + '가 남는다.' : '쓴 만큼 자릿세가 멀어진다. 지금 ' + fmt(R.goal(S) - have) + ' 모자란다.'}</p>` + S.shop.ups.map((o, i) => row(`data-up="${i}"`, swatch(o.k), R.UPS[o.k].n, R.UPS[o.k].d, R.upPrice(S, o.k), o.sold)).join('')
       + '<h3>배당 올리기</h3>' + S.shop.bets.map((o, i) => { const v = R.BETS[o.k].base + R.BETS[o.k].up * S.up[o.k]; return row(`data-bu="${i}"`, `<span class="sw"><b>${dec(v)}배</b></span>`, R.BETS[o.k].n, `배당 ${dec(v)}배에서 ${dec(v + R.BETS[o.k].up)}배로`, R.betPrice(S, o.k), o.sold); }).join('')
-      + '<h3>정리</h3>' + (S.wheel.length > R.MIN_POCKETS ? row('data-rm', '<span class="sw"><b>✕</b></span>', '칸 없애기', `칸 1개를 판에서 뺀다. 지금 ${S.wheel.length}칸`, R.removePrice(S)) : '');
+      + '<h3>정리</h3>' + (S.wheel.length > R.MIN_POCKETS ? row('data-rm', '<span class="sw"><b>✕</b></span>', '칸 없애기', `칸 1개를 판에서 뺀다. 지금 ${S.wheel.length}칸`, R.removePrice(S), S.shop.cut) : '');
     act(`<button class="go k-g" data-roll ${!S.free && free < R.rollPrice(S) ? 'disabled' : ''}>상점 리셋<small>${S.free ? `무료 ${S.free}개 남음` : `${fmt(R.rollPrice(S))}, 무료는 ${freeIn()}번 뒤`}</small></button><button class="go" data-next>베팅하러 가기<small>납부까지 ${R.left(S)}번</small></button>`);
   }
   function aimAt(o) { target = { ...o, ids: [] }; phase = 'target'; look(); W.picking = true; W.pick.clear(); picking(); }
@@ -317,7 +335,7 @@
   const endDrag = e => {
     if (!drag) return; const g = drag; drag = null; unhint(); if (!g.el) return; g.el.remove(); setTimeout(() => { dragged = false; }, 0); if (e.type === 'pointercancel' || !['bet', 'shop'].includes(phase)) return; const t = dropAt(e); if (!t) return; if (t.cell) return R.chance(S, t.cell) ? put(t.cell, g.d) : say('판에 그 번호가 없다'); if (t.den === g.d) return;
     const n = R.exchange(S, g.d, t.den); if (!n) { tone(160, .12, 'square', .06); return say(`$${denName(g.d)} ${t.den / g.d}개가 있어야 $${denName(t.den)} 1개가 된다`); }
-    const was = phase; phase = 'wait'; const show = Math.min(n, 25); rain({ [t.den]: show }, [e.clientX, e.clientY], 28).then(() => { phase = was; tray(); }); say(`$${denName(t.den)} 칩 ${n}개로 바꿨다`);
+    const was = phase; phase = 'wait'; const show = Math.min(n, 25); rain({ [t.den]: show }, [e.clientX, e.clientY]).then(() => { phase = was; tray(); }); say(`$${denName(t.den)} 칩 ${n}개로 바꿨다`);
   };
   addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
   $('cv').addEventListener('click', e => {
@@ -334,5 +352,5 @@
   const opts = () => { $('fast').textContent = `배속 ×${speed}`; $('mute').textContent = mute ? '소리 꺼짐' : music ? '소리 켜짐' : '효과음만'; };
 
   Promise.all([...Object.keys(ART).map(bake), document.fonts.load('700 24px Galmuri11', '룰렛 0123').catch(() => 0)]).then(() => { opts(); start(); intro(); });
-  const intro = () => overlay(`<h1>명당 룰렛</h1><ol><li>칩을 골라 베팅판에 놓고 공을 쏜다. 다음부터는 같은 자리에 한도까지 알아서 걸린다.</li><li>색과 홀짝은 2배, 6칸 묶음은 3배, 검정 홀수 같은 조합은 4배, 번호는 18배로 돌아온다. 초록 0은 하우스 칸이다.</li><li>집주인에게 자릿세를 ${R.TERMS}번 내면 이긴다. 첫 납부는 베팅 ${R.GAPS[0]}번 뒤이고, 갈수록 간격이 길어진다. 못 내면 쫓겨난다.</li><li>상점은 언제든 연다. 납부하면 물건이 바뀌고, 베팅 ${R.FREE}번마다 무료 리셋이 하나씩 쌓인다.</li><li>베팅 ${R.FREE}번마다 한 번, 공을 옆 칸으로 밀 수 있다. 납부해도 다시 채워진다.</li><li>같은 색이 이어지거나 같은 번호, 이어진 번호가 나오면 배율이 붙는다.</li><li>납부 사이마다 한 번 큰판을 연다. 한도 ${R.BIG}배에 공을 하나 더 던진다.</li></ol><button class="go" data-close>시작</button>`);
+  const intro = () => overlay(`<h1>명당 룰렛</h1><ol><li>칩을 골라 베팅판에 놓고 공을 쏜다. 다음부터는 같은 자리에 한도까지 알아서 걸린다.</li><li>색과 홀짝은 2배, 가로줄은 3배, 검정 홀수 같은 조합은 4배, 번호는 20배로 돌아온다. 초록 0은 하우스 칸이다.</li><li>집주인에게 자릿세를 ${R.TERMS}번 내면 이긴다. 첫 납부는 베팅 ${R.GAPS[0]}번 뒤이고, 갈수록 간격이 길어진다. 못 내면 쫓겨난다.</li><li>상점은 언제든 연다. 납부하면 물건이 바뀌고, 베팅 ${R.FREE}번마다 무료 리셋이 하나씩 쌓인다.</li><li>베팅 ${R.FREE}번마다 한 번, 공을 옆 칸으로 밀 수 있다. 납부해도 다시 채워진다.</li><li>같은 색이 이어지거나 같은 번호, 이어진 번호가 나오면 배율이 붙는다.</li><li>납부 사이마다 한 번 큰판을 연다. 한도 ${R.BIG}배에 공을 하나 더 던진다.</li></ol><button class="go" data-close>시작</button>`);
 }

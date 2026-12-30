@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "game", "runtimeExecutable": "C:/Users/inter/AppData/Local/Programs/Python/Python313/python.exe", "runtimeArgs": ["-m", "http.server", "8317", "--bind", "127.0.0.1"], "port": 8317 }
+  ]
+}

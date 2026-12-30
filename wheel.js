@@ -1,6 +1,6 @@
 /* 룰렛 판 그리기. 절반 크기로 그린 뒤 도트처럼 키운다. 칸 폭과 색은 상태에서 바로 읽으므로 강화를 바르면 판이 그 자리에서 바뀐다. */
 {
-  const cv = document.getElementById('cv'), g = cv.getContext('2d'), TAU = Math.PI * 2, TOP = -Math.PI / 2, PX = 2;
+  const cv = document.getElementById('cv'), g = cv.getContext('2d'), TAU = Math.PI * 2, TOP = -Math.PI / 2; let PX = 2; // 도트 크기. 폰처럼 원판이 작으면 1
   const W = { S: null, rot: 0, idle: true, ball: null, more: [], landed: [], glow: new Set(), pick: new Set(), picking: false, zoomTo: 1, party: 0, kick: 0, heat: 0, fx: null, rim: null, onTick: null, skip: null };
   let dw = {}, w = 0, h = 0, Z = 1, cx = 0, cy = 0, zoom = 1, last = 0, anim = null, tickAt = -1;
   const INK = '#12191c', COL = { red: '#f4483f', black: '#26353c', green: '#1f9a5a' }, HI = { red: '#ff7a66', black: '#3d525b', green: '#4fd08c' };
@@ -28,7 +28,12 @@
   // 겉면은 색 띠와 무늬로 보여 준다
   const BAND = { silver: ['#9fb0b8', '#ffffff', '#9fb0b8'], gold: ['#d98a12', '#ffe680', '#d98a12'], holo: ['#5fe3ff', '#ff9cf5', '#fff27a'], aurora: ['#20d397', '#5b7cff', '#c04dff'], glaze: ['#0f94a4', '#9ffff6', '#0f94a4'], ring: ['#b9793c', '#e0a566', '#b9793c'], ink: ['#6a35a8', '#6a35a8'], spring: ['#ffc53a', '#ffc53a'] }, BOW = ['#f4483f', '#f58a1f', '#f7dc3e', '#36b37e', '#1593ea', '#9a4bd8'];
   function coat({ p, a, b }, kind = p.coat, r1 = .62) {
-    const at = (f, r) => [Math.cos(a + (b - a) * f) * Z * r, Math.sin(a + (b - a) * f) * Z * r]; if (kind === 'rainbow') return BOW.forEach((c, i) => { sector(a + (b - a) * i / 6, a + (b - a) * (i + 1) / 6 + .004, .46, .9); fill(c); });
+    const at = (f, r) => [Math.cos(a + (b - a) * f) * Z * r, Math.sin(a + (b - a) * f) * Z * r]; if (kind === 'rainbow') {
+      // 무지개가 안에서 밖으로 흐르고, 흰 빛이 비스듬히 훑고 지나간다
+      const now = performance.now(), v = now / 2600 % 1, m = (a + b) / 2, q = g.createRadialGradient(0, 0, Z * .46, 0, 0, Z * .9), hue = x => { const i = mod(x * TAU) / TAU * 6; return `color-mix(in srgb, ${BOW[(i | 0) % 6]}, ${BOW[((i | 0) + 1) % 6]} ${(i % 1 * 100).toFixed(1)}%)`; };
+      for (let i = 0; i <= 18; i++) q.addColorStop(i / 18, hue(i / 18 - v)); sector(a, b, .46, .9); fill(q);
+      const c = (now / 1700 % 1 * 1.8 - .4) * .44 + .46, s = g.createLinearGradient(Math.cos(m - .5) * Z * (c - .07), Math.sin(m - .5) * Z * (c - .07), Math.cos(m - .5) * Z * (c + .07), Math.sin(m - .5) * Z * (c + .07)); s.addColorStop(0, '#fff0'); s.addColorStop(.5, '#fffc'); s.addColorStop(1, '#fff0'); fill(s); return;
+    }
     const cs = BAND[kind], q = g.createLinearGradient(...at(0, .55), ...at(1, .55)); cs.forEach((c, i) => q.addColorStop(i / (cs.length - 1), c)); sector(a, b, .46, r1); fill(q);
     if (kind === 'ring') { g.strokeStyle = '#6b3d14'; g.lineWidth = 1; for (const r of [.5, .54, .58]) { g.beginPath(); g.arc(0, 0, Z * r, a, b); g.stroke(); } }
     if (kind === 'ink') for (let i = 0; i < 5; i++) dot(...at((i + .5) / 5, .54 + .035 * Math.sin(i * 4)), Z * (.014 + .01 * (i % 2)), '#1a0a2c');
@@ -48,7 +53,7 @@
   const lamp = (i, now) => W.rim && now - W.rim < 700 ? BAND.aurora[(i + (now / 60 | 0)) % 3] : W.heat >= 6 ? '#ff5a36' : W.heat >= 3 ? '#ffb43a' : '#fffbe0';
   function draw(now) {
     requestAnimationFrame(draw); const dt = Math.min(50, now - last); last = now; if (!W.S) return;
-    const bw = cv.clientWidth, bh = cv.clientHeight, pw = Math.ceil(bw / PX), ph = Math.ceil(bh / PX); if (pw !== cv.width || ph !== cv.height) { cv.width = pw; cv.height = ph; }
+    const bw = cv.clientWidth, bh = cv.clientHeight; PX = bh < 320 ? 1 : 2; const pw = Math.ceil(bw / PX), ph = Math.ceil(bh / PX); if (pw !== cv.width || ph !== cv.height) { cv.width = pw; cv.height = ph; }
     w = bw; h = bh; const pad = h < 320 ? 6 : 40; Z = Math.max(20, Math.min(w, h - pad) * .485 / PX); cx = w / 2; cy = (h - pad) / 2;
     for (const p of W.S.wheel) { if (dw[p.id] === undefined) dw[p.id] = .02; dw[p.id] += (R.width(W.S, p) - dw[p.id]) * Math.min(1, dt / 130); }
     if (anim) anim.fn(Math.min(1, (now - anim.t0) / anim.dur)); else if (W.idle && !W.picking) W.rot += dt * .00012;
@@ -60,7 +65,8 @@
     for (const o of L) {
       const { p, a, b } = o; sector(a, b, .46, .9); fill(p.junk ? '#7c8b91' : COL[p.color]); if (!p.junk) { sector(a, b, .865, .9); fill(HI[p.color]); } if (p.coat) coat(o); flash(o, now);
       sector(a, b, .46, .9); g.lineWidth = Math.max(1, Z * .014); g.strokeStyle = '#fff'; g.stroke(); if (W.glow.size && !W.glow.has(p.id)) fill('#0009');
-      g.save(); g.rotate((a + b) / 2); g.translate(Z * .8, 0); g.rotate(Math.PI / 2); const fs = Math.max(6, Math.min(Z * .13, (b - a) * Z * .52)); g.font = `700 ${fs}px Galmuri11`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const tx = p.junk ? '꽝' : p.num; g.lineWidth = fs * .3; g.strokeStyle = '#0009'; g.strokeText(tx, 0, 0); g.fillStyle = '#fff'; g.fillText(tx, 0, 0);
+      g.save(); g.rotate((a + b) / 2); g.translate(Z * .8, 0); g.rotate(Math.PI / 2); const fs = Math.max(6, Math.min(Z * (PX < 2 ? .137 : .13), (b - a) * Z * .52)); g.font = `700 ${fs}px Galmuri11`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const tx = p.coat === 'rainbow' ? '' : p.junk ? '꽝' : p.num; // 무지개는 어디에 걸어도 맞으므로 번호를 안 적는다
+      g.lineWidth = fs * .3; g.strokeStyle = '#0009'; g.strokeText(tx, 0, 0); g.fillStyle = '#fff'; g.fillText(tx, 0, 0);
       if (p.bonus) { g.font = `700 ${fs * .62}px Galmuri11`; g.strokeText(p.bonus + '%', 0, fs * .95); g.fillStyle = '#f7dc3e'; g.fillText(p.bonus + '%', 0, fs * .95); } g.restore();
     }
     for (const o of L) if (W.glow.has(o.p.id) || W.pick.has(o.p.id)) { sector(o.a, o.b, .46, .9); g.lineWidth = Z * (.032 + .014 * Math.sin(now / 80)); g.strokeStyle = '#ffd84a'; g.stroke(); }
