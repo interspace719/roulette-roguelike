@@ -7,7 +7,7 @@
   // 한 판에 걸 수 있는 돈(한도), 납부일에 내는 자릿세, 상점 값. 값은 한도의 몇 배인지로 적는다
   // term은 몇 번째 납부인지다. GAPS는 그 납부까지 거는 횟수, RENT는 달러 그대로다
   const GAPS = [5, 5, 6, 7, 7, 8, 8, 9, 10, 10];
-  const LIMITS = [10, 25, 60, 150, 400, 1000, 2500, 6000, 15000, 40000], RENT = [50, 150, 500, 2000, 11000, 55000, 250000, 1100000, 5000000, 22000000], PRICE = [3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5], TIERS = 6, UP_MAX = 5; // UP_MAX: 배당은 종류마다 이만큼만 올린다
+  const LIMITS = [10, 25, 60, 150, 400, 1000, 2500, 6000, 15000, 40000], RENT = [50, 150, 500, 2000, 11000, 55000, 250000, 1100000, 5000000, 22000000], PRICE = [3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5], TIERS = 6, UP_MAX = 5, SPRINGS = 2; // SPRINGS: 한 판에 용수철이 튀는 횟수. UP_MAX: 배당은 종류마다 이만큼만 올린다
   const DENS = []; for (let p = 1; p < 1e21; p *= 1000) DENS.push(p, 5 * p, 25 * p, 100 * p, 500 * p);
 
   // 베팅: 맞은 칩이 몇 배로 돌아오는지(배당), 강화 한 번에 오르는 양
@@ -30,7 +30,7 @@
   const COATS = {
     silver: { n: '은박', d: '한도의 30%를 상금으로 준다' }, gold: { n: '금박', d: '이 칸에 맞은 칩은 2배로 돌아온다' }, ring: { n: '나이테', d: '들어갈 때마다 칸 상금이 영구히 한도의 +8%' },
     holo: { n: '홀로', d: '배율 +0.5' }, ink: { n: '번진 잉크', d: '양옆 칸도 함께 맞은 것으로 친다' }, aurora: { n: '오로라', d: '배율 ×1.3' },
-    glaze: { n: '유약', d: '배율 ×1.6. 4분의 1 확률로 벗겨진다' }, spring: { n: '용수철', d: '공을 1개 더 쏜다' }, rainbow: { n: '무지개', d: '모든 베팅에 맞는다' },
+    glaze: { n: '유약', d: '배율 ×1.6. 4분의 1 확률로 벗겨진다' }, spring: { n: '용수철', d: '공을 1개 더 쏜다. 한 판에 2번까지' }, rainbow: { n: '무지개', d: '모든 베팅에 맞는다' },
   };
   // 칸 강화. pick은 고르는 칸 수
   const UPS = {
@@ -187,7 +187,7 @@
   function startSpin(S) {
     const now = Object.keys(S.bets).sort().join(); if (has(S, 'well')) has(S, 'well').x = now === S.lastKeys ? has(S, 'well').x + .03 : has(S, 'well').x / 2;
     S.lastKeys = now; S.last = JSON.parse(JSON.stringify(S.bets)); S.spin++;
-    return { balls: [], need: ballsOf(S), win: 0, mult: 1, any: false, color: '', parity: '', used: 0, prev: S.recent.filter(id => pocket(S, id)) };
+    return { balls: [], need: ballsOf(S), win: 0, mult: 1, any: false, color: '', parity: '', used: 0, sprung: 0, prev: S.recent.filter(id => pocket(S, id)) };
   }
   const aim = (S, rnd) => weighted(S.wheel, p => width(S, p), rnd).id;
   const beside = (S, id, d) => { const i = S.wheel.findIndex(p => p.id === id), n = S.wheel.length; return S.wheel[(i + d + n) % n].id; };
@@ -197,7 +197,7 @@
     const p = pocket(S, id), seen = [...T.prev, ...T.balls], prev = seen.length ? pocket(S, seen[seen.length - 1]) : null, again = seen.slice(-3).includes(id), out = [], H = r => has(S, r);
     const ev = (k, v, src, at) => { if (k === 'win') T.win += v; if (k === 'add') T.mult += v; if (k === 'mul') T.mult *= v; if (k === 'ball') T.need = Math.min(MAX_BALLS, T.need + v); if (k === 'win' || k === 'ball' || k === 'note' || T.win || T.balls.length < T.need) out.push({ k, v, src, at: at === undefined ? id : at }); };
     T.balls.push(id); S.thrown++;
-    if (p.coat === 'spring') ev('ball', 1, 'coat');
+    if (p.coat === 'spring' && T.sprung < SPRINGS) { T.sprung++; ev('ball', 1, 'coat'); }
     let any = false; const prize = (part, src, at) => ev('win', roundTo(S, baseLimit(S) * part), src, at);
     const hit = q => {
       if (q.bonus) prize(q.bonus / 100, 'pocket', q.id); if (q.coat === 'silver') prize(.3, 'coat', q.id);
@@ -309,5 +309,5 @@
   }
   const remove = (S, id) => { S.wheel = S.wheel.filter(p => p.id !== id); S.shop.cut = true; };
 
-  root.R = { DUO, BIG, UP_MAX, toggleBig, RENT, GAPS, FREE, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, ready, upPrice, skipGain, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
+  root.R = { DUO, BIG, UP_MAX, SPRINGS, toggleBig, RENT, GAPS, FREE, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, ready, upPrice, skipGain, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
 })(typeof window === 'undefined' ? globalThis : window);

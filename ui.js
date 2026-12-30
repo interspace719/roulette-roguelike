@@ -219,7 +219,7 @@
           id = R.nudge(S, T, id, d); tone(220, .16, 'sine', .25, 0, 480); head(); show([]); await W.hop(id); thunk(); show([id]);
         }
         act('<button class="go" disabled>점수 계산</button>'); say(''); W.glow.clear();
-        const was = R.pocket(S, id).coat, evs = R.land(S, T, id, rnd), good = evs.some(e => e.src.startsWith('bet:')); show([]); recent(); if (good) won.push(id);
+        const sprung = T.sprung >= R.SPRINGS, coat = R.pocket(S, id).coat, was = coat === 'spring' && sprung ? '' : coat, evs = R.land(S, T, id, rnd), good = evs.some(e => e.src.startsWith('bet:')); show([]); recent(); if (good) won.push(id);
         // 빗나가도 늘 일하는 재질과 깨지는 유약은 보여 준다
         const shows = good || ['silver', 'ring', 'spring'].includes(was) || was === 'glaze' && !R.pocket(S, id).coat; if (shows) { await wait(90); strike(id, shows ? was : ''); await wait(was ? 260 : 60); }
         if (!good) tone(180, .3, 'sawtooth', .05, 0, 90);
