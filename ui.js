@@ -9,11 +9,26 @@
 
   // 소리
   let ac; addEventListener('pointerdown', () => { try { ac = ac || new AudioContext(); ac.resume(); Music.start(ac); } catch (e) { } }); addEventListener('keydown', () => { try { ac = ac || new AudioContext(); ac.resume(); Music.start(ac); } catch (e) { } });
-  const tone = (f, d = .12, type = 'triangle', v = .12, at = 0, to = f) => { if (mute || !ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); };
-  const noise = (d, v, f, at = 0) => { if (mute || !ac) return; const n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (rnd() * 2 - 1) * (1 - i / n) ** 2; const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(ac.destination); s.start(ac.currentTime + at); };
+  // 효과음은 모두 리미터를 거친다. 여러 소리가 겹쳐도 찢어지지 않는다
+  let out; const bus = () => { if (!out) { out = ac.createDynamicsCompressor(); out.threshold.value = -8; out.knee.value = 4; out.ratio.value = 12; out.attack.value = .002; out.release.value = .12; out.connect(ac.destination); } return out; };
+  const tone = (f, d = .12, type = 'triangle', v = .12, at = 0, to = f) => { if (mute || !ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(bus()); o.start(t); o.stop(t + d); };
+  const noise = (d, v, f, at = 0) => { if (mute || !ac) return; const n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (rnd() * 2 - 1) * (1 - i / n) ** 2; const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(bus()); s.start(ac.currentTime + at); };
   const thunk = () => { tone(150, .16, 'sine', .4, 0, 60); noise(.07, .5, 1900); tone(1250, .05, 'square', .04); };
   const boom = p => { tone(110 * p, .6, 'sine', .5, 0, 34); noise(.5, .6, 420); };
-  let lastTick = 0; W.onTick = t => { const n = performance.now(); if (n - lastTick < 34) return; lastTick = n; noise(.022, .22 + t * .3, 2600 + t * 900); };
+  let lastTick = 0; W.onTick = t => { const n = performance.now(); if (n - lastTick < 34) return; lastTick = n; noise(.022, .32 + t * .36, 2600 + t * 900); };
+  // 칸 재질마다 다른 소리. 공이 앉는 쿵과 겹치지 않게 조금 뒤에 부른다
+  const COAT_FX = {
+    gold: () => { tone(1320, .4, 'triangle', .3); tone(1980, .32, 'sine', .2); tone(2640, .2, 'sine', .1, .03); noise(.04, .3, 7000); },
+    silver: () => { tone(2600, .16, 'sine', .26); tone(3900, .08, 'sine', .1); },
+    ring: () => { for (const at of [0, .1]) { tone(240, .06, 'triangle', .5, at, 170); noise(.03, .5, 900, at); } },
+    holo: () => [660, 880, 1100, 1320].forEach((f, i) => tone(f, .16, 'triangle', .2, i * .06)),
+    ink: () => { for (const at of [0, .13]) tone(420, .17, 'sine', .45, at, 110); },
+    aurora: () => { tone(440, .55, 'sine', .28, 0, 880); tone(660, .55, 'triangle', .12, .05, 1320); },
+    glaze: () => { tone(1800, .22, 'triangle', .26); tone(2700, .12, 'sine', .1); },
+    crack: () => { noise(.28, 1.1, 5200); noise(.12, .8, 3000, .07); [3400, 4300, 2900].forEach((f, i) => tone(f, .09, 'triangle', .14, i * .05)); },
+    spring: () => { [300, 420, 560].forEach((f, i) => tone(f, .1, 'square', .09, i * .07, f * 1.7)); },
+    rainbow: () => [523, 587, 659, 784, 880, 1047].forEach((f, i) => tone(f, .14, 'triangle', .22, i * .05)),
+  };
 
   // 유물 그림
   const ART = {
@@ -45,7 +60,7 @@
   // 이펙트: 맞은 자리와 유물에서만 터진다
   const kick = (el, c) => { if (!el) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
   function pop(x, y, t, cls = '') { const e = document.createElement('div'); e.className = 'pop ' + cls; e.textContent = t; e.style.left = Math.max(50, Math.min(innerWidth - 50, x)) + 'px'; e.style.top = Math.max(24, y) + 'px'; document.body.append(e); e.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.3,.9)', offset: .15 }, { transform: 'scale(1)', offset: .3 }, { transform: 'translateY(-34px)', opacity: 1, offset: .75 }, { transform: 'translateY(-52px)', opacity: 0 }], 820); setTimeout(() => e.remove(), 800); }
-  function burst(x, y, n, power = 1) { if (calm) return; for (let i = 0; i < n; i++) { const e = document.createElement('i'), a = rnd() * 6.28, v = (40 + rnd() * 150) * power, z = 5 + rnd() * 9; e.className = 'dot'; e.style.cssText = `left:${x}px;top:${y}px;width:${z}px;height:${z}px;background:${['#1593ea', '#f7be3e', '#f4483f', '#fff'][i % 4]}`; document.body.append(e); e.animate([{ transform: 'none' }, { transform: `translate(${Math.cos(a) * v}px,${Math.sin(a) * v - 70 * power}px)`, offset: .4, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * v * 1.3}px,${Math.sin(a) * v + 300 * power}px)`, opacity: 0 }], { duration: 650 + rnd() * 600, easing: 'ease-out' }); setTimeout(() => e.remove(), 1200); } }
+  function burst(x, y, n, power = 1, colors = ['#1593ea', '#f7be3e', '#f4483f', '#fff'], shape = '') { if (calm) return; for (let i = 0; i < n; i++) { const e = document.createElement('i'), a = rnd() * 6.28, v = (40 + rnd() * 150) * power, z = (5 + rnd() * 9) * Math.max(1, power * .8); e.className = 'dot ' + shape; e.style.cssText = `left:${x}px;top:${y}px;width:${z}px;height:${z}px;background:${colors[i % colors.length]}`; document.body.append(e); e.animate([{ transform: 'none' }, { transform: `translate(${Math.cos(a) * v}px,${Math.sin(a) * v - 70 * power}px)`, offset: .4, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * v * 1.3}px,${Math.sin(a) * v + 300 * power}px)`, opacity: 0 }], { duration: 650 + rnd() * 600, easing: 'ease-out' }); setTimeout(() => e.remove(), 1200); } }
   const center = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
   // 폰에서는 한 화면에 다 안 들어가서, 단계마다 볼 자리로 옮긴다
   const look = top => { if (innerWidth <= 900 && innerHeight > innerWidth) scrollTo({ top: top === 'tray' ? 9999 : top ? 0 : $('stage').offsetTop - 6, behavior: 'smooth' }); };
@@ -82,14 +97,41 @@
   }
   // 칩이 촤르륵 날아와 자기 단위 위에 쌓인다. chips는 이미 통에 더해진 상태다
   let clink = 0;
-  async function rain(chips, [ox, oy], gap = 34) {
-    const list = []; for (const d in chips) for (let i = 0; i < chips[d]; i++) list.push(+d); if (!list.length) return; if (calm) { tray(); head(); return; }
-    list.sort((a, b) => a - b); for (const d of list) pend[d] = (pend[d] || 0) + 1; tray(); head(); clink = 0; let left = list.length;
-    await new Promise(done => list.forEach((d, i) => setTimeout(() => {
-      const e = document.createElement('div'), col = $('tray').querySelector(`[data-den="${d}"] .face`), b = col.getBoundingClientRect(), n = Math.min(13, (S.chips[d] || 0) - pend[d]), x = b.left + b.width / 2, y = b.top - 4 - n * 5, mx = (ox + x) / 2 + (rnd() - .5) * 120, my = Math.min(oy, y) - 60 - rnd() * 110; e.className = 'fly'; e.innerHTML = face(d); document.body.append(e);
+  // tier가 높을수록 칩이 많고 빨라지고 음이 올라간다. 아무리 많이 따도 3초를 안 넘긴다. 2부터는 한 번 멈췄다가 남은 칩이 한꺼번에 떨어진다
+  const RAIN = [{ n: 16, ms: 750 }, { n: 28, ms: 1150 }, { n: 64, ms: 1950 }, { n: 150, ms: 2850 }], SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+  async function rain(chips, [ox, oy], tier = 0) {
+    const list = []; total = Object.values(chips).reduce((a, b) => a + b, 0), { n: most, ms } = RAIN[tier]; if (!total) return; // 날아가는 칩 하나가 여러 개를 나른다. 모자라면 빈 칩으로 채운다
+    for (const d in chips) if (chips[d]) { const c = chips[d], f = Math.min(tier < 2 ? c : 1e9, Math.max(1, Math.round(c / total * most))); for (let i = 0; i < f; i++) list.push([+d, Math.floor(c * (i + 1) / f) - Math.floor(c * i / f)]); }
+    if (calm) { tray(); head(); return; }
+    list.sort((a, b) => a[0] - b[0]); for (const [d, k] of list) pend[d] = (pend[d] || 0) + k; tray(); head(); clink = 0; let left = list.length, lastClink = 0;
+    const stop = tier > 1 ? .72 : 1, when = i => { const u = i / list.length; return u < stop ? (ms - (tier > 1 ? 480 : 0)) * (u / stop) ** .6 : ms - 130 + 130 * (u - stop) / (1 - stop); };
+    await new Promise(done => list.forEach(([d, k], i) => setTimeout(() => {
+      const e = document.createElement('div'), col = $('tray').querySelector(`[data-den="${d}"] .face`), b = col.getBoundingClientRect(), n = Math.min(13, (S.chips[d] || 0) - pend[d]), x = b.left + b.width / 2, y = b.top - 4 - n * 5, mx = (ox + x) / 2 + (rnd() - .5) * 120 * (1 + tier), my = Math.min(oy, y) - 60 - rnd() * 110; e.className = 'fly'; e.innerHTML = face(d); document.body.append(e);
       const at = (px, py, q, sc) => ({ transform: `translate(${px}px,${py}px) rotate(${q}deg) scale(${sc})` }), sp = 360 + rnd() * 360; e.animate([{ ...at(ox, oy, 0, .5), easing: 'ease-out' }, { ...at(mx, my, sp * .6, 1.15), offset: .5, easing: 'ease-in' }, at(x, y, sp, 1)], { duration: 430 / speed, fill: 'forwards' });
-      setTimeout(() => { e.remove(); pend[d]--; column(d); head(); clink++; tone(1700 + (clink % 9) * 130 + rnd() * 90, .045, 'square', .028); noise(.03, .3, 5200 + rnd() * 1800); if (!--left) done(); }, 430 / speed);
-    }, i * gap / speed))); pend = {}; tray(); head();
+      setTimeout(() => {
+        e.remove(); pend[d] -= k; column(d); head(); const u = ++clink / list.length, now = performance.now();
+        if (now - lastClink > 24) { lastClink = now; const f = 880 * 2 ** (SCALE[Math.min(8, u * 9 | 0)] / 12); tone(f * 2, .07, 'triangle', .08 + .14 * u); noise(.03, .5 + .6 * u, 5200 + rnd() * 1800); }
+        if (!--left) { if (tier > 1) { tone(90, .4, 'sine', .3 + tier * .06, 0, 40); noise(.25, .5, 700); kick($('tray'), 'shake'); } done(); }
+      }, 430 / speed);
+    }, when(i) / speed))); pend = {}; tray(); head();
+  }
+  // 승리 단계: 돌아온 돈이 건 돈의 4배, 8배, 50배를 넘을 때마다 한 단계씩 커진다. 맞은 칸과 판에서만 터진다
+  const tierOf = (sum, paid) => sum >= paid * 50 ? 3 : sum >= paid * 8 ? 2 : sum >= paid * 4 ? 1 : 0;
+  async function cheer(tier, ids) {
+    if (!tier) return; if (tier > 1) { Music.duck(tier > 2 ? 0 : .15, .05); if (tier > 2) document.body.classList.add('hush'); await wait(tier > 2 ? 350 : 150); }
+    const n = [0, 24, 70, 150][tier]; for (const id of ids) if (R.pocket(S, id)) burst(...W.at(id), Math.ceil(n / ids.length), [0, .8, 1.3, 2.2][tier]); W.kick = [0, 1, 2, 4][tier]; W.party = [0, 700, 1800, 4200][tier];
+    if (tier > 1) kick($('app'), tier > 2 ? 'quake' : 'shake');
+    tone([0, 150, 120, 95][tier], [0, .25, .6, 1.2][tier], 'sine', [0, .24, .5, .8][tier], 0, 34); noise([0, .15, .5, 1][tier], [0, .3, .8, 1.5][tier], 420);
+    [523, 659, 784, 1047, 1319, 1568].slice(0, [0, 2, 4, 6][tier]).forEach((f, i) => tone(f, .28, 'triangle', .1 + tier * .04, .05 + i * .07)); await wait([0, 60, 180, 420][tier]); document.body.classList.remove('hush');
+  }
+  // 공이 든 칸의 재질을 터뜨린다. was는 들어갈 때의 재질이고, 유약은 이때 벗겨질 수 있다
+  function strike(id, was) {
+    const n = S.wheel.length, at = S.wheel.findIndex(p => p.id === id), [x, y] = W.at(id), broke = was === 'glaze' && !R.pocket(S, id).coat;
+    W.fx = { ids: was === 'ink' ? [id, S.wheel[(at + n - 1) % n].id, S.wheel[(at + 1) % n].id] : [id], coat: was, t0: performance.now() }; if (!was) return;
+    COAT_FX[was](); if (broke) COAT_FX.crack(); if (was === 'aurora') W.rim = performance.now();
+    if (was === 'gold') burst(x, y, 18, .9, ['#ffe680', '#f7be3e', '#d98a12'], 'coin'); if (was === 'ink') burst(x, y, 10, .5, ['#6a35a8', '#1a0a2c']); if (was === 'ring') burst(x, y, 6, .4, ['#e0a566', '#6b3d14']);
+    if (broke) burst(x, y, 16, .8, ['#9ffff6', '#0f94a4', '#fff'], 'shard');
+    if (was === 'holo' && !calm) { const [a, b] = center($('mult')); ['#5fe3ff', '#ff9cf5', '#fff27a', '#5fe3ff', '#ff9cf5'].forEach((c, i) => { const e = document.createElement('i'); e.className = 'dot'; e.style.cssText = `left:${x}px;top:${y}px;width:12px;height:12px;background:${c};opacity:0`; document.body.append(e); e.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${a - x}px,${b - y}px)`, opacity: 1 }], { duration: 300 / speed, delay: i * 40 / speed, easing: 'ease-in' }).onfinish = () => e.remove(); }); }
   }
   // 칩이 통에서 나가 to로 빨려 들어간다
   async function drain(list, to) { const [x, y] = center(to); await Promise.all(list.map((d, i) => new Promise(done => setTimeout(() => { const col = $('tray').querySelector(`[data-den="${d}"]`), [a, b] = center(col || $('tray')), e = document.createElement('div'); e.className = 'fly'; e.innerHTML = face(d); document.body.append(e); e.animate([{ transform: `translate(${a}px,${b}px)` }, { transform: `translate(${x}px,${y}px) rotate(400deg) scale(.6)` }], { duration: 380, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => { e.remove(); noise(.03, .3, 4200); tone(900 - i * 12, .05, 'square', .03); done(); }, 380); }, i * 30)))); }
@@ -119,21 +161,21 @@
   const betAct = () => act(`<button class="go" id="main" ${R.staked(S) ? '' : 'disabled'}>${R.staked(S) ? `${R.ballsOf(S) > 1 ? `공 ${R.ballsOf(S)}개` : '공'} 쏘기<small>${fmt(R.staked(S))}를 건다</small>` : '칩부터 건다'}</button><button class="go k-big${S.big === 'on' ? ' on' : ''}" id="big" ${S.big === 'used' ? 'disabled' : ''}>${S.big === 'on' ? '큰판 취소' : '큰판'}<small>${S.big === 'used' ? '납부하면 또' : S.big ? `한도 ${fmt(R.limit(S))}` : `한도 ${R.BIG}배, 공 +1`}</small></button><button class="go k-o" id="shop">상점<small>${S.free ? `무료 리셋 ${S.free}개` : `${freeIn()}번 뒤 무료 리셋`}</small></button>`), rebuild = () => { board(); tray(); head(); betAct(); };
 
   // 사건을 하나씩 터뜨린다. 뒤로 갈수록 빨라지고 음이 올라간다
-  let step = 0;
+  let step = 0, muls = 0, heat = 0;
   async function play(evs) {
-    for (const e of evs) {
+    let row = 0; for (const e of evs) {
       const relic = R.RELICS[e.src] && $('relics').querySelector(`[data-r="${e.src}"]`), cb = e.src.startsWith('combo:'); if (relic) kick(relic, 'zap');
-      if (e.k === 'note') { await wait(120); continue; }
-      let [x, y] = relic ? center(relic) : cb ? center($('mult')) : W.at(e.at); if (!relic && !cb) { y -= 26; x += (step % 3 - 1) * 26; }
+      if (e.k === 'note') { if (T.balls.length) { strike(T.balls[T.balls.length - 1], ''); tone(660, .2, 'triangle', .12); tone(990, .2, 'triangle', .08, .06); } await wait(160); continue; }
+      let [x, y] = relic ? center(relic) : cb ? center($('mult')) : W.at(e.at); if (!relic && !cb) { x += 100; y += row++ % 5 * 36 - 26; }
       if (e.src.startsWith('bet:')) { const b = $('panel').querySelector(`[data-bet="${e.src.slice(4)}"]`); if (b) kick(b.parentNode, 'zap'); }
       if (e.src === 'duo') { $('combo').textContent = `색+홀짝 +${R.DUO}`; kick($('panel').querySelector('[data-duo]'), 'zap'); }
       if (cb) { const c = e.src.slice(6); $('combo').textContent = `${R.COMBOS[c].n} ×${dec(e.v)}`; await wait(240); }
-      const f = 330 * 2 ** (Math.min(step, 26) / 12); step++;
-      if (e.k === 'win') { dp += e.v; pop(x, y, '+' + fmt(e.v)); tone(f, .1, 'triangle', .14); kick($('pts'), 'zap'); }
-      if (e.k === 'add') { dm += e.v; pop(x, y, '배율 +' + dec(e.v), 'add'); tone(f, .13, 'square', .055); tone(f * 1.5, .1, 'triangle', .07, .03); kick($('mult'), 'zap'); }
-      if (e.k === 'mul') { dm *= e.v; pop(x, y, '×' + dec(e.v), 'mul'); boom(1 + step / 20); tone(f * 2, .25, 'sawtooth', .05, 0, f * 3); kick($('mult'), 'zap'); burst(x, y, 10, .7); W.kick = 1; }
+      const f = 330 * 2 ** (Math.min(step + Math.min(heat, 12), 26) / 12); step++;
+      if (e.k === 'win') { dp += e.v; pop(x, y, '+' + fmt(e.v)); tone(f * 2, .18, 'triangle', .3); tone(f * 3, .18, 'triangle', .16, .05); kick($('pts'), 'zap'); }
+      if (e.k === 'add') { dm += e.v; pop(x, y, '배율 +' + dec(e.v), 'add'); tone(f, .13, 'square', .12); tone(f * 1.5, .14, 'triangle', .2, .03); kick($('mult'), 'zap'); }
+      if (e.k === 'mul') { dm *= e.v; pop(x, y, '×' + dec(e.v), 'mul'); const m = Math.min(muls++, 6); tone(110 + m * 12, .4, 'sine', .22 + m * .06, 0, 38); noise(.2, .25 + m * .1, 420); tone(440 * 2 ** (SCALE[m] / 12), .28, 'sawtooth', .07 + m * .012, 0, 660 * 2 ** (SCALE[m] / 12)); kick($('mult'), 'zap'); burst(x, y, 10, .7); W.kick = 1; }
       if (e.k === 'ball') { pop(x, y, '공 +' + e.v, 'mul'); tone(300, .3, 'sine', .2, 0, 900); }
-      calc(); await wait(e.k === 'mul' ? 330 : Math.max(75, 210 - step * 8));
+      calc(); await wait(e.k === 'mul' ? Math.max(150, 330 - (muls - 1) * 60) : Math.max(75, 210 - step * 8));
     }
   }
   // 이 칸에 들어가면 큰 족보가 되는 칸
@@ -142,12 +184,12 @@
 
   async function shoot() {
     phase = 'spin'; look(true); if (S.big === 'on') { act('<button class="go" disabled>큰판!</button>'); const all = Object.values(S.bets).flat(), pile = []; for (let i = 0; i < 26; i++) pile.push(all[i % all.length]); await drain(pile, $('cv')); boom(1.6); } const drum = f => { for (let i = 0; i < 14; i++) noise(.05, .1 + i * .012, 240, i * f); };
-    T = R.startSpin(S); step = 0; head(); relics(); board(true); say(''); act('<button class="go" disabled>공이 돈다</button>');
+    T = R.startSpin(S); step = muls = 0; let won = []; head(); relics(); board(true); say(''); act('<button class="go" disabled>공이 돈다</button>');
     while (T.balls.length < T.need) {
       const last = R.due(S) || T.need > 1, hot = T.balls.length ? [] : reach(); W.glow = new Set(hot); W.zoomTo = 1;
       if (hot.length) { say('빛나는 칸이면 큰 족보!'); drum(.1); }
       const ids = Array.from({ length: T.need - T.balls.length }, () => R.aim(S, rnd)); act(`<button class="go k-w">${ids.length > 1 ? `공 ${ids.length}개가 돈다` : T.balls.length ? '공 하나 더!' : '공이 돈다'}<small>누르면 바로 결과</small></button>`);
-      const dur = (hot.length ? 2900 : last ? 2300 : 1900) / speed; if (last) setTimeout(() => { if (phase === 'spin') W.zoomTo = 1.14; }, dur * .55);
+      const dur = (hot.length ? 2900 : last ? 2300 : 1900) / speed; if (last) setTimeout(() => { if (phase === 'spin') W.zoomTo = 1.14; }, dur * .55); setTimeout(() => Music.duck(.45, .25), dur * .85);
       W.landed = T.balls.slice(); await W.throwBall(ids, dur, hot.length || rnd() < .3 ? (rnd() < .5 ? -1 : 1) : 0); W.kick = .6;
       for (let i = 0; i < ids.length; i++) {
         let id = ids[i]; const rest = ids.slice(i + 1), show = now => { W.landed = [...T.balls, ...now, ...rest]; W.ball = null; W.more = []; };
@@ -159,16 +201,19 @@
           id = R.nudge(S, T, id, d); tone(220, .16, 'sine', .25, 0, 480); head(); show([]); await W.hop(id); thunk(); show([id]);
         }
         act('<button class="go" disabled>점수 계산</button>'); say(''); W.glow.clear();
-        const evs = R.land(S, T, id, rnd), good = evs.some(e => e.src.startsWith('bet:')); show([]); recent(); if (!good) tone(180, .3, 'sawtooth', .05, 0, 90);
+        const was = R.pocket(S, id).coat, evs = R.land(S, T, id, rnd), good = evs.some(e => e.src.startsWith('bet:')); show([]); recent(); if (good) won.push(id);
+        // 빗나가도 늘 일하는 재질과 깨지는 유약은 보여 준다
+        const shows = good || ['silver', 'ring', 'spring'].includes(was) || was === 'glaze' && !R.pocket(S, id).coat; if (shows) { await wait(90); strike(id, shows ? was : ''); await wait(was ? 260 : 60); }
+        if (!good) tone(180, .3, 'sawtooth', .05, 0, 90);
         await play(evs); relics(); await wait(140);
       }
     }
     const before = R.money(S) + R.staked(S), end = R.finish(S, T, rnd); await play(end.events); await wait(220);
     // 딴 칩이 통으로 쏟아진다. 자릿세를 채우는 순간에만 크게 터진다
-    const goal = R.goal(S), size = Math.min(3, .8 + Math.log10(1 + end.sum / R.limit(S))), crossed = before < goal && R.money(S) >= goal, net = end.sum - end.paid, huge = end.sum >= end.paid * 8; for (const d in end.chips) pend[d] = end.chips[d]; board(true); act(`<button class="go" disabled>${end.sum ? fmt(end.sum) + ' 돌아왔다' : '하우스가 가져갔다'}<small>${net > 0 ? fmt(net) + ' 벌었다' : net ? fmt(-net) + ' 잃었다' : '본전'}</small></button>`);
-    if (huge) { W.party = 1800; W.kick = 2; boom(1.3); kick($('app'), 'shake'); burst(...center($('cv')), 40, 1.5); }
-    if (end.sum) { look('tray'); const [x, y] = center($('calc')); pop(x, y - 62, '+' + fmt(end.sum), 'sum'); pend = {}; await rain(end.chips, [x, y]); } else { tone(200, .5, 'sawtooth', .06, 0, 70); say('빗나갔다'); await wait(500); }
-    if (crossed) win(size); relics(); if (end.notes.length) say(end.notes.join('. ')); await wait(crossed ? 1500 : 450); W.zoomTo = 1;
+    const goal = R.goal(S), size = Math.min(3, .8 + Math.log10(1 + end.sum / R.limit(S))), crossed = before < goal && R.money(S) >= goal, net = end.sum - end.paid, tier = tierOf(end.sum, end.paid); heat = won.length ? heat + 1 : 0; W.heat = heat; for (const d in end.chips) pend[d] = end.chips[d]; board(true); act(`<button class="go" disabled>${end.sum ? fmt(end.sum) + ' 돌아왔다' : '하우스가 가져갔다'}<small>${net > 0 ? fmt(net) + ' 벌었다' : net ? fmt(-net) + ' 잃었다' : '본전'}</small></button>`);
+    await cheer(tier, won.length ? [...new Set(won)] : T.balls.slice(-1)); Music.duck(tier > 1 ? .2 : .5);
+    if (end.sum) { look('tray'); const [x, y] = center($('calc')); pop(x, y - 62, '+' + fmt(end.sum), 'sum'); pend = {}; await rain(end.chips, [x, y], tier); } else { tone(200, .5, 'sawtooth', .06, 0, 70); say('빗나갔다'); await wait(500); }
+    if (crossed) win(size); relics(); if (end.notes.length) say(end.notes.join('. ')); await wait(crossed ? 1500 : 450); W.zoomTo = 1; Music.duck(1, .5);
     if (R.money(S) < R.unit(S)) return lost(true); if (R.due(S)) return payday(); const was = R.isBoss(S), free = R.advance(S, rnd), notes = [...end.notes]; if (free) notes.push(`상점 무료 리셋을 얻었다. ${S.free}개 있다`); bet(); if (free) kick($('shop'), 'zap'); if (R.isBoss(S) && !was) return boom(.8); if (notes.length) say(notes.join('. '));
   }
   function win(size) {
@@ -217,7 +262,7 @@
   function overlay(html) { $('over').innerHTML = `<div class="plate">${html}</div>`; $('over').hidden = false; }
   function lost(broke) { phase = 'over'; [392, 349, 311, 233].forEach((f, i) => tone(f, .35, 'sawtooth', .07, i * .2)); overlay(`<h1>${broke ? '파산' : '쫓겨났다'}</h1><ul><li>${S.term}번째 납부. 자릿세 ${fmt(R.goal(S))}에 ${fmt(R.goal(S) - R.money(S))} 모자랐다</li><li>한 판에 가장 많이 딴 돈 ${fmt(S.best)}</li><li>쏜 공 ${S.thrown}개, 판에 남은 칸 ${S.wheel.length}개</li></ul><button class="go" data-new>한 판 더</button>`); }
   function ending() { phase = 'over'; overlay(`<h1>자릿세를 다 냈다</h1><ul><li>납부 ${R.TERMS}번을 모두 냈고 ${fmt(R.money(S))}가 남았다</li><li>한 판에 가장 많이 딴 돈 ${fmt(S.best)}</li><li>유물 ${S.relics.map(r => R.RELICS[r.id].n).join(', ') || '없음'}</li></ul><button class="go" data-endless>끝없이 더 돌리기</button><button class="go" data-new>새 게임</button>`); }
-  function start() { document.body.classList.remove('bigrun'); S = R.newGame(rnd); R.rollShop(S, rnd); auto = false; held = 0; stash = null; endless = false; rewards = ''; pend = {}; sel = 0; swapFor = null; rerolled = false; W.S = S; W.ball = null; W.landed = []; W.glow.clear(); W.zoomTo = 1; W.snap(); $('over').hidden = true; offers = R.rollRelics(S, rnd); dp = 0; dm = 1; calc(); head(); relics(); tray(); relicPick(); }
+  function start() { document.body.classList.remove('bigrun', 'hush'); heat = W.heat = 0; Music.duck(1); S = R.newGame(rnd); R.rollShop(S, rnd); auto = false; held = 0; stash = null; endless = false; rewards = ''; pend = {}; sel = 0; swapFor = null; rerolled = false; W.S = S; W.ball = null; W.landed = []; W.glow.clear(); W.zoomTo = 1; W.snap(); $('over').hidden = true; offers = R.rollRelics(S, rnd); dp = 0; dm = 1; calc(); head(); relics(); tray(); relicPick(); }
 
   // 입력
   document.addEventListener('click', e => {
@@ -247,10 +292,11 @@
     }
     if (phase === 'target' && !busyShop) { if (d.cancel !== undefined) return shop(); if (d.num) return apply(+d.num); }
   });
-  const chipSound = () => { noise(.03, .4, 3600); tone(1300, .04, 'square', .05); noise(.02, .25, 5200, .05); };
+  // 큰 칩일수록 낮고 묵직하다
+  const chipSound = d => { const i = Math.max(0, R.dens(S).indexOf(d)); noise(.03, .75, 3600 - i * 300); tone(1500 - i * 150, .05, 'square', .09); noise(.02, .45, 5200 - i * 300, .05); };
   function put(k, d) {
     if (auto && !S.bets[k]) { R.clearBets(S); say('알아서 건 칩을 거뒀다. 최대로를 누르면 여기에 꽉 채운다'); auto = false; } // 다른 자리를 고르면 새로 거는 것으로 본다
-    const why = R.bet(S, k, d); if (why) { tone(160, .12, 'square', .06); return say(why === 'limit' ? `지금 한도는 ${fmt(R.limit(S))}다` : '그만큼 돈이 없다'); } auto = false; held = 0; chipSound(); rebuild(); }
+    const why = R.bet(S, k, d); if (why) { tone(160, .12, 'square', .06); return say(why === 'limit' ? `지금 한도는 ${fmt(R.limit(S))}다` : '그만큼 돈이 없다'); } auto = false; held = 0; chipSound(d); rebuild(); }
   $('panel').addEventListener('contextmenu', e => { const b = e.target.closest('[data-bet]'); if (!b) return; e.preventDefault(); if (phase === 'bet' && S.bets[b.dataset.bet]) { R.unbet(S, b.dataset.bet); auto = false; held = R.staked(S); rebuild(); } });
   // 칩을 처음 만질 때 한 번만 교환하는 법을 알려 준다. 새로고침해도 다시 안 뜬다
   let tipped = false; try { tipped = !!localStorage.getItem('chipTip'); } catch {}

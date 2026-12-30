@@ -55,9 +55,9 @@
   }
   // 작은 방의 짧은 울림과 전체 필터. 상점에서는 옆방에서 들리는 것처럼 먹먹해진다
   function rack(ctx) {
-    const input = ctx.createGain(), low = ctx.createBiquadFilter(), vol = ctx.createGain(), echo = ctx.createDelay(1), back = ctx.createGain(), wet = ctx.createGain(), soft = ctx.createBiquadFilter(), press = ctx.createDynamicsCompressor();
+    const input = ctx.createGain(), low = ctx.createBiquadFilter(), vol = ctx.createGain(), hush = ctx.createGain(), echo = ctx.createDelay(1), back = ctx.createGain(), wet = ctx.createGain(), soft = ctx.createBiquadFilter(), press = ctx.createDynamicsCompressor();
     low.type = soft.type = 'lowpass'; low.frequency.value = 5200; soft.frequency.value = 1600; echo.delayTime.value = .07; back.gain.value = .35; wet.gain.value = .16; press.threshold.value = -16; press.ratio.value = 3;
-    input.connect(low); low.connect(press); low.connect(echo); echo.connect(soft).connect(back).connect(echo); soft.connect(wet).connect(press); press.connect(vol).connect(ctx.destination); return { input, low, vol };
+    input.connect(low); low.connect(press); low.connect(echo); echo.connect(soft).connect(back).connect(echo); soft.connect(wet).connect(press); press.connect(vol).connect(hush).connect(ctx.destination); return { input, low, vol, hush };
   }
   const CUT = { shop: 1000, big: 1500 }, LEVEL = 1.1;
   let ctx = null, r = null, n = 0, t = 0, mood = 'relic', on = true;
@@ -68,6 +68,8 @@
     start(c) { if (ctx) return; ctx = c; r = rack(c); r.vol.gain.value = 0; t = c.currentTime + .1; level(); setInterval(() => { if (!live() || ctx.state !== 'running') return; if (t < ctx.currentTime) t = ctx.currentTime + .1; while (t < ctx.currentTime + .5) { bar(ctx, r.input, t, n++, mood); t += BAR; } }, 120); },
     mood(k) { mood = k; if (r) r.low.frequency.setTargetAtTime(CUT[k] || 5200, ctx.currentTime, .25); },
     set(v) { on = v; level(); },
+    // 효과음이 앞으로 나오게 잠깐 비켜 준다. v는 남기는 크기, sec은 바뀌는 데 걸리는 시간
+    duck(v, sec = .08) { if (r) r.hush.gain.setTargetAtTime(v, ctx.currentTime, sec / 3); },
   };
   document.addEventListener('visibilitychange', level);
 }
