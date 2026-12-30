@@ -115,16 +115,19 @@
   const roundTo = (S, v) => Math.round(v / unit(S)) * unit(S);
   // 끝없이 모드의 자릿세는 납부마다 4배, 6배, 8배로 점점 가파르게 오른다
   const steep = t => { let x = 1; for (let i = 1; i <= t - TERMS; i++) x *= 2 + 2 * i; return x; };
-  const goal = S => Math.ceil(at(RENT, S.term) * steep(S.term) * (has(S, 'pig') ? .75 : 1) / unit(S)) * unit(S);
+  // 난이도 단계. 납부마다 이 비율을 한 번씩 더 곱한다. 첫 자릿세는 같고 뒤로 갈수록 벌어진다. 2단계가 RENT 그대로다
+  const STAGES = [.85, 1, 1.06, 1.12, 1.18];
+  const rentAt = (stage, t) => { const g = STAGES[stage - 1], v = at(RENT, t); if (g === 1) return v; const x = v * g ** (Math.min(t, TERMS) - 1), p = 10 ** (Math.floor(Math.log10(x)) - 1); return Math.round(x / p) * p; };
+  const goal = S => Math.ceil(rentAt(S.stage, S.term) * steep(S.term) * (has(S, 'pig') ? .75 : 1) / unit(S)) * unit(S);
   const left = S => at(GAPS, S.term) - S.spin, due = S => left(S) <= 0;
   const junk = S => ({ id: S.nid++, num: 0, color: '', size: 'mid', coat: '', bonus: 0, junk: true });
   const insert = (S, p, rnd) => S.wheel.splice(rnd() * (S.wheel.length + 1) | 0, 0, p);
 
-  function newGame(rnd) {
+  function newGame(rnd, stage = 2) {
     // 번호마다 빨강 한 칸, 검정 한 칸이다. 색은 번갈아 놓고 번호는 섞는다
     const n = NUMS * 2, sides = [0, 1].map(() => shuffle(Array.from({ length: NUMS }, (_, i) => i + 1), rnd)), nums = Array.from({ length: n }, (_, i) => sides[i % 2][i >> 1]), zero = { id: n, num: 0, zero: true, color: 'green', size: 'mid', coat: '', bonus: 0 };
     const S = {
-      term: 1, spin: 0, turn: 0, free: 0, spent: 0, thrown: 0, best: 0, nid: n + 1, wheel: nums.map((num, id) => ({ id, num, color: id % 2 ? 'black' : 'red', size: 'mid', coat: '', bonus: 0 })),
+      stage, term: 1, spin: 0, turn: 0, free: 0, spent: 0, thrown: 0, best: 0, nid: n + 1, wheel: nums.map((num, id) => ({ id, num, color: id % 2 ? 'black' : 'red', size: 'mid', coat: '', bonus: 0 })),
       chips: {}, bets: {}, last: {}, lastKeys: '', relics: [], up: { color: 0, parity: 0, both: 0, half: 0, third: 0, num: 0 }, recent: [], nudged: 0, lucky: false, pinned: false, buys: 0, big: '', rolls: 0, shop: null,
     };
     S.wheel.splice(rnd() * (n + 1) | 0, 0, zero); S.chips = change(S, START, 14); return S;
@@ -309,5 +312,5 @@
   }
   const remove = (S, id) => { S.wheel = S.wheel.filter(p => p.id !== id); S.shop.cut = true; };
 
-  root.R = { DUO, BIG, UP_MAX, SPRINGS, toggleBig, RENT, GAPS, FREE, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, ready, upPrice, skipGain, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
+  root.R = { DUO, BIG, UP_MAX, SPRINGS, STAGES, rentAt, toggleBig, RENT, GAPS, FREE, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, ready, upPrice, skipGain, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
 })(typeof window === 'undefined' ? globalThis : window);
