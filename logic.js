@@ -1,6 +1,6 @@
 /* 시제품. 룰렛 규칙과 숫자만 있다. 화면을 모르므로 sim.js 가 그대로 불러 쓴다.
    판의 칸이 덱이다. 칩이 곧 돈이다. 한 판에 공 하나를 쏘고, 배당은 진짜 룰렛처럼 색 2배, 가로줄 3배, 번호 20배다. 유물과 족보가 거기에 배율을 곱한다.
-   납부 10번을 다 내면 이긴다. 첫 납부는 베팅 5번 뒤이고 간격이 10번까지 조금씩 길어진다. 못 내면 진다.
+   납부 10번을 다 내면 이긴다. 첫 납부는 베팅 5번 뒤이고 간격이 10번까지 조금씩 길어진다. 못 내면 진다. 돈이 되면 일찍 내도 되고, 남긴 베팅 수만큼 무료 리셋을 받는다.
    상점은 언제든 연다. 납부할 때마다 물건이 바뀌고, 베팅 4번마다 무료 리셋이 하나씩 쌓인다. */
 (function (root) {
   const TERMS = 10, FREE = 4, BALLS = 1, SLOTS = 5, NUMS = 20, MIN_POCKETS = 14, MAX_BALLS = 9, START = 100;
@@ -275,10 +275,12 @@
     return out;
   }
   function payRent(S) { clearBets(S); pay(S, goal(S)); }
-  // 베팅 하나가 끝날 때마다 부른다. 납부일이면 자릿세를 낸 뒤에 부르고, 그때 한도가 오르고 새 밑천을 받고 상점 물건이 바뀐다
-  function advance(S, rnd) {
-    const paid = due(S), free = ++S.turn % FREE === 0; if (free) { S.free++; if (has(S, 'saving')) has(S, 'saving').x += .07; } if (free || paid) { S.nudged = 0; S.lucky = false; }
-    if (paid) { const m = money(S); S.term++; S.spin = S.rolls = S.buys = 0; S.pinned = false; S.big = ''; S.chips = change(S, Math.ceil(m / unit(S)) * unit(S) + baseLimit(S), 16); rollShop(S, rnd); }
+  const ready = S => money(S) + staked(S) >= goal(S);
+  // 베팅 하나가 끝날 때마다 부른다. 납부일이면 자릿세를 낸 뒤에 부르고, 그때 한도가 오르고 새 밑천을 받고 상점 물건이 바뀐다.
+  // early는 납부일 전에 미리 낸 것이다. 베팅이 끝난 게 아니라 S.turn은 안 세고, 남긴 베팅 수만큼 무료 리셋을 준다
+  function advance(S, rnd, early) {
+    const paid = early || due(S), free = !early && ++S.turn % FREE === 0; if (free) { S.free++; if (has(S, 'saving')) has(S, 'saving').x += .07; } if (free || paid) { S.nudged = 0; S.lucky = false; }
+    if (paid) { S.free += Math.max(0, left(S)); const m = money(S); S.term++; S.spin = S.rolls = S.buys = 0; S.pinned = false; S.big = ''; S.chips = change(S, Math.ceil(m / unit(S)) * unit(S) + baseLimit(S), 16); rollShop(S, rnd); }
     return free;
   }
   // 상점 리셋. 쌓인 무료 리셋부터 쓴다. 무료 리셋은 오른 물건값도 되돌린다
@@ -305,5 +307,5 @@
   }
   const remove = (S, id) => { S.wheel = S.wheel.filter(p => p.id !== id); S.shop.cut = true; };
 
-  root.R = { DUO, BIG, toggleBig, RENT, GAPS, FREE, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, upPrice, skipGain, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
+  root.R = { DUO, BIG, toggleBig, RENT, GAPS, FREE, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, ready, upPrice, skipGain, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
 })(typeof window === 'undefined' ? globalThis : window);
