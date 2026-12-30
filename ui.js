@@ -5,7 +5,7 @@
   const fmt = n => '$' + big(n), denName = d => d >= 1000 && d < 1e4 ? d / 1000 + '천' : big(d).replace(',', '');
   const dec = n => n >= 1000 ? big(n) : (Math.round(n * 100) / 100).toString();
   const wait = ms => new Promise(r => setTimeout(r, ms / speed));
-  let S, T = null, phase = 'title', speed = 1, mute = false, music = true, dp = 0, dm = 1, target = null, offers = null, rerolled = false, swapFor = null, choose = null, rewards = [], endless = false, busyShop = false, sel = 0, pend = {}, drag = null, dragged = false, auto = false, held = 0, stash = null;
+  let S, T = null, phase = 'title', speed = 1, mute = false, music = true, dp = 0, dm = 1, target = null, offers = null, rerolled = false, swapFor = null, choose = null, rewards = [], endless = false, busyShop = false, warned = false, wanted = null, sel = 0, pend = {}, drag = null, dragged = false, auto = false, held = 0, stash = null;
 
   // 소리
   let ac; addEventListener('pointerdown', () => { try { ac = ac || new AudioContext(); ac.resume(); Music.start(ac); } catch (e) { } }); addEventListener('keydown', () => { try { ac = ac || new AudioContext(); ac.resume(); Music.start(ac); } catch (e) { } });
@@ -269,6 +269,11 @@
       + '<h3>정리</h3>' + (S.wheel.length > R.MIN_POCKETS ? row('data-rm', '<span class="sw"><b>✕</b></span>', '칸 없애기', `칸 1개를 판에서 뺀다. 지금 ${S.wheel.length}칸`, R.removePrice(S), S.shop.cut) : '');
     act(`<button class="go k-g" data-roll ${!S.free && free < R.rollPrice(S) ? 'disabled' : ''}>상점 리셋<small>${S.free ? `무료 ${S.free}개 남음` : `${fmt(R.rollPrice(S))}, 무료는 ${freeIn()}번 뒤`}</small></button><button class="go" data-next>베팅하러 가기<small>납부까지 ${R.left(S)}번</small></button>`);
   }
+  // 납부까지 베팅 한 번 남았는데 사면 자릿세가 모자라게 될 때 묻는다. 상점에 들어올 때마다 한 번만
+  function risky(cost, b) {
+    const m = R.money(S), g = R.goal(S); if (warned || R.left(S) !== 1 || m < g || m - cost >= g) return false; warned = true; wanted = b;
+    overlay(`<h1>자릿세가 모자라게 된다</h1><p>${fmt(cost)}를 쓰면 ${fmt(m - cost)}가 남는다. 자릿세 ${fmt(g)}에 ${fmt(g - m + cost)} 모자란다.</p><p>베팅은 한 번 남았다.</p><button class="go" data-close>안 산다</button><button class="go k-r" data-sure>그래도 산다</button>`); return true;
+  }
   function aimAt(o) { target = { ...o, ids: [] }; phase = 'target'; look(); W.picking = true; W.pick.clear(); picking(); }
   function picking() { say(`판에서 칸을 고른다 ${target.ids.length} / ${target.pick}`); $('panel').innerHTML = `<h2>${target.n}</h2><p>${target.d}</p><p><b>${target.ids.length} / ${target.pick}</b> 판에서 칸을 누른다. 다시 누르면 취소된다.</p>`; act('<button class="go k-r" data-cancel>취소</button>'); }
   function pickNum() { $('panel').innerHTML = `<h2>새 번호</h2><p>이 칸을 몇 번으로 바꿀까?</p><div class="numgrid">${Array.from({ length: R.NUMS }, (_, i) => `<button data-num="${i + 1}">${i + 1}</button>`).join('')}</div>`; }
@@ -289,14 +294,14 @@
     if (b.id === 'info') return document.body.classList.toggle('info'); document.body.classList.remove('info');
     if (b.id === 'fast') { speed = speed % 3 + 1; return opts(); } if (b.id === 'mute') { if (mute) { mute = false; music = true; } else if (music) music = false; else mute = true; Music.set(music); return opts(); }
     if (b.id === 'again') { if (['bet', 'relic', 'shop', 'target'].includes(phase) && !busyShop) overlay('<h1>새 게임</h1><p>지금 판은 사라진다.</p><button class="go" data-new>새로 시작</button><button class="go" data-close>계속하기</button>'); return; }
-    if (d.close !== undefined) { $('over').hidden = true; return; }
+    if (d.close !== undefined) { $('over').hidden = true; return; } if (d.sure !== undefined) { $('over').hidden = true; return wanted.click(); }
     if (d.r) { const r = R.has(S, d.r), x = R.RELICS[d.r]; return say(`${x.n}: ${x.d} ${live(r)}`); }
     if (d.den) { if (dragged) return; sel = +d.den; R.dens(S).forEach(column); return; } if (d.tidy !== undefined) { if (!['bet', 'shop', 'relic'].includes(phase)) return; S.chips = R.change(S, R.money(S)); tray(); for (let i = 0; i < 6; i++) noise(.03, .3, 4000 + i * 400, i * .04); return; }
     if (d.n && choose) return choose(+d.n);
     if (phase === 'bet') {
       if (d.bet) { put(d.bet, sel); return; } if (d.off) { R.unbet(S, d.off); auto = false; held = R.staked(S); return rebuild(); }
       if (d.clear !== undefined) { R.clearBets(S); auto = false; held = 0; return rebuild(); } if (d.max !== undefined) { held = 0; R.fill(S, R.staked(S) ? S.bets : S.last); auto = true; chipSound(); return rebuild(); } if (d.double !== undefined) { auto = false; held = 0; const b = JSON.parse(JSON.stringify(S.bets)); let why = ''; for (const k in b) for (const c of b[k]) why = R.bet(S, k, c) || why; chipSound(); rebuild(); if (why) say(why === 'limit' ? '한도까지만 걸었다' : '가진 돈까지만 걸었다'); return; }
-      if (b.id === 'main') return shoot(); if (b.id === 'early') return payday(true); if (b.id === 'shop') { stash = JSON.parse(JSON.stringify(S.bets)); R.clearBets(S); return shop(); }
+      if (b.id === 'main') return shoot(); if (b.id === 'early') return payday(true); if (b.id === 'shop') { warned = false; stash = JSON.parse(JSON.stringify(S.bets)); R.clearBets(S); return shop(); }
       if (b.id === 'big') { const plan = JSON.parse(JSON.stringify(R.staked(S) ? S.bets : S.last)); R.toggleBig(S); R.fill(S, plan, S.big ? Infinity : held || Infinity); auto = R.staked(S) > 0; document.body.classList.toggle('bigrun', S.big === 'on'); Music.mood(S.big === 'on' ? 'big' : 'bet'); if (S.big) { boom(1.1); [110, 147, 220].forEach((f, i) => tone(f, .4, 'sawtooth', .07, i * .09)); say(`큰판! 이번 판만 ${fmt(R.limit(S))}까지 건다`); } else say(''); return rebuild(); }
     }
     if (phase === 'relic') {
@@ -304,6 +309,7 @@
       if (d.re !== undefined) { rerolled = true; offers = R.rollRelics(S, rnd, offers); return relicPick(); } if (d.skip !== undefined) { const c = R.change(S, R.skipGain(S), 10); R.gain(S, c); phase = 'wait'; rain(c, center(b)).then(afterRelic); return; }
     }
     if (phase === 'shop') {
+      const cost = d.up ? R.upPrice(S, S.shop.ups[d.up].k) : d.bu ? R.betPrice(S, S.shop.bets[d.bu].k) : d.rm !== undefined ? R.removePrice(S) : d.roll !== undefined && !S.free ? R.rollPrice(S) : 0; if (cost && risky(cost, b)) return;
       if (d.up) { const o = S.shop.ups[d.up], u = R.UPS[o.k]; return aimAt({ k: o.k, i: d.up, n: u.n, d: u.d, pick: u.pick, cost: R.upPrice(S, o.k) }); } if (d.rm !== undefined) return aimAt({ k: 'rm', n: '칸 없애기', d: '칸 1개를 판에서 뺀다', pick: 1, cost: R.removePrice(S) });
       if (d.bu) { const o = S.shop.bets[d.bu]; R.pay(S, R.betPrice(S, o.k)); S.buys++; S.up[o.k]++; o.sold = true; tone(600, .1, 'triangle', .15); tone(900, .2, 'triangle', .15, .08); return shop(); }
       if (d.roll !== undefined) { R.reroll(S, rnd); return shop(); } if (d.next !== undefined) { bet(); say(''); if (S.big === 'on') { document.body.classList.add('bigrun'); Music.mood('big'); } return; }
