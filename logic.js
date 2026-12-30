@@ -1,9 +1,9 @@
 /* 시제품. 룰렛 규칙과 숫자만 있다. 화면을 모르므로 sim.js 가 그대로 불러 쓴다.
    판의 칸이 덱이다. 칩이 곧 돈이다. 한 판에 공 하나를 쏘고, 배당은 진짜 룰렛처럼 색 2배, 가로줄 3배, 번호 20배다. 유물과 족보가 거기에 배율을 곱한다.
-   납부 10번을 다 내면 이긴다. 첫 납부는 베팅 5번 뒤이고 간격이 10번까지 조금씩 길어진다. 못 내면 진다. 짝수 번째 납부 직전 베팅 3번은 보스다.
+   납부 10번을 다 내면 이긴다. 첫 납부는 베팅 5번 뒤이고 간격이 10번까지 조금씩 길어진다. 못 내면 진다.
    상점은 언제든 연다. 납부할 때마다 물건이 바뀌고, 베팅 4번마다 무료 리셋이 하나씩 쌓인다. */
 (function (root) {
-  const TERMS = 10, FREE = 4, BOSS = 3, BALLS = 1, SLOTS = 5, NUMS = 20, MIN_POCKETS = 14, MAX_BALLS = 9, START = 100;
+  const TERMS = 10, FREE = 4, BALLS = 1, SLOTS = 5, NUMS = 20, MIN_POCKETS = 14, MAX_BALLS = 9, START = 100;
   // 한 판에 걸 수 있는 돈(한도), 납부일에 내는 자릿세, 상점 값. 값은 한도의 몇 배인지로 적는다
   // term은 몇 번째 납부인지다. GAPS는 그 납부까지 거는 횟수, RENT는 달러 그대로다
   const GAPS = [5, 5, 6, 7, 7, 8, 8, 9, 10, 10];
@@ -101,10 +101,6 @@
     devote: { n: '일편단심', r: 'l', o: 1, d: '같은 색이 5번 이상 이어져 있으면 공을 1개 더 쏜다' },
   };
   for (const k in RELICS) if (RELICS[k].o) RELICS[k].d += '. 번호에 걸면 쉰다';
-  const BOSSES = {
-    guard: { n: '단속반', d: '공을 밀 수 없다' }, miser: { n: '짠돌이', d: '한도가 40% 줄어든다' }, crowd: { n: '꽝 손님', d: '납부할 때까지 꽝 칸 4개가 끼어든다' },
-    blind: { n: '색맹', d: '색과 색 조합에 건 칩은 맞아도 돌아오지 않는다' }, dizzy: { n: '어지럼증', d: '공을 쏠 때마다 칸 순서가 뒤섞인다' },
-  };
   // 족보: 이번 공과 최근에 나온 공으로 만든다. 가장 높은 것 하나만 쓴다. 한 색은 3번 연속부터이고 이어질수록 STREAK씩 커진다
   const COMBOS = { mono: { n: '한 색', x: 1.3 }, pair: { n: '쌍둥이', x: 1.5 }, run: { n: '이어진 셋', x: 2.5 }, triple: { n: '세쌍둥이', x: 4 } }, STREAK = .2, STREAK_MAX = 2.5;
 
@@ -119,17 +115,15 @@
   const roundTo = (S, v) => Math.round(v / unit(S)) * unit(S);
   const goal = S => Math.ceil(at(RENT, S.term) * 4 ** Math.max(0, S.term - TERMS) * (has(S, 'pig') ? .75 : 1) / unit(S)) * unit(S);
   const left = S => at(GAPS, S.term) - S.spin, due = S => left(S) <= 0;
-  const isBoss = S => S.bossing;
-  const bossOn = (S, id) => isBoss(S) && S.boss === id;
-  const junk = (S, temp) => ({ id: S.nid++, num: 0, color: '', size: 'mid', coat: '', bonus: 0, junk: true, temp });
+  const junk = S => ({ id: S.nid++, num: 0, color: '', size: 'mid', coat: '', bonus: 0, junk: true });
   const insert = (S, p, rnd) => S.wheel.splice(rnd() * (S.wheel.length + 1) | 0, 0, p);
 
   function newGame(rnd) {
     // 색은 번갈아 놓고, 색과 홀짝의 네 조합이 5칸씩 되게 번호를 나눈다
     const pool = [1, 0].map(o => shuffle(Array.from({ length: NUMS }, (_, i) => i + 1).filter(n => n % 2 === o), rnd)), cut = NUMS / 4, sides = [[...pool[0].slice(0, cut), ...pool[1].slice(cut)], [...pool[0].slice(cut), ...pool[1].slice(0, cut)]].map(a => shuffle(a, rnd)), nums = Array.from({ length: NUMS }, (_, i) => sides[i % 2][i >> 1]), zero = { id: NUMS, num: 0, zero: true, color: 'green', size: 'mid', coat: '', bonus: 0 };
     const S = {
-      term: 1, spin: 0, turn: 0, free: 0, bossing: false, spent: 0, thrown: 0, best: 0, nid: NUMS + 1, wheel: nums.map((num, id) => ({ id, num, color: id % 2 ? 'black' : 'red', size: 'mid', coat: '', bonus: 0 })),
-      chips: {}, bets: {}, last: {}, lastKeys: '', relics: [], up: { color: 0, parity: 0, both: 0, half: 0, third: 0, num: 0 }, boss: ['guard', 'miser', 'crowd'][rnd() * 3 | 0], recent: [], nudged: 0, lucky: false, pinned: false, buys: 0, big: '', rolls: 0, shop: null,
+      term: 1, spin: 0, turn: 0, free: 0, spent: 0, thrown: 0, best: 0, nid: NUMS + 1, wheel: nums.map((num, id) => ({ id, num, color: id % 2 ? 'black' : 'red', size: 'mid', coat: '', bonus: 0 })),
+      chips: {}, bets: {}, last: {}, lastKeys: '', relics: [], up: { color: 0, parity: 0, both: 0, half: 0, third: 0, num: 0 }, recent: [], nudged: 0, lucky: false, pinned: false, buys: 0, big: '', rolls: 0, shop: null,
     };
     S.wheel.splice(rnd() * (NUMS + 1) | 0, 0, zero); S.chips = change(S, START, 14); return S;
   }
@@ -155,7 +149,7 @@
   }
   function pay(S, v) { for (const d of dens(S).reverse()) while (v >= d && S.chips[d]) { S.chips[d]--; v -= d; } if (v > 0) { const big = dens(S).find(d => d > v && S.chips[d]); S.chips[big]--; gain(S, change(S, big - v)); } }
   const stake = (S, k) => (S.bets[k] || []).reduce((a, b) => a + b, 0), staked = S => Object.keys(S.bets).reduce((a, k) => a + stake(S, k), 0);
-  const limit = S => roundTo(S, baseLimit(S) * (has(S, 'allin') ? 1.6 : 1) * (bossOn(S, 'miser') ? .6 : 1) * (S.big === 'on' ? BIG : 1));
+  const limit = S => roundTo(S, baseLimit(S) * (has(S, 'allin') ? 1.6 : 1) * (S.big === 'on' ? BIG : 1));
   // 켜고 끈다. 끄면 건 칩을 돌려받는다
   const toggleBig = S => { if (S.big === 'used') return; if (S.big) clearBets(S); S.big = S.big ? '' : 'on'; };
   function bet(S, k, d) { if (staked(S) + d > limit(S)) return 'limit'; if (!take(S, d)) return 'money'; (S.bets[k] = S.bets[k] || []).push(d); return ''; }
@@ -167,7 +161,7 @@
     const part = w.map(x => Math.floor(n * x / sum + 1e-9)); for (let i = 0, left = n - part.reduce((a, b) => a + b, 0); i < left; i++) part[i]++;
     ks.forEach((k, i) => { let v = part[i] * u; for (const d of dens(S).reverse()) while (v >= d && !bet(S, k, d)) v -= d; });
   }
-  const nudgesMax = S => has(S, 'bare') || bossOn(S, 'guard') ? 0 : 1 + (has(S, 'hand') ? 1 : 0) + (has(S, 'fickle') ? 1 : 0);
+  const nudgesMax = S => has(S, 'bare') ? 0 : 1 + (has(S, 'hand') ? 1 : 0) + (has(S, 'fickle') ? 1 : 0);
   const nudgesLeft = S => Math.max(0, nudgesMax(S) - S.nudged);
   // 한 번에 던지는 공 수
   const ballsOf = S => BALLS + (has(S, 'seven') ? 1 : 0) + (has(S, 'trio') ? 2 : 0) + (S.big === 'on' ? 1 : 0) + (awake(S, 'devote') && streak(S, S.recent.filter(id => pocket(S, id))) >= 5 ? 1 : 0);
@@ -183,7 +177,7 @@
     }
     return key === 'n' + n;
   }
-  const betVal = (S, key) => { const t = KEYS[key][0]; return bossOn(S, 'blind') && ['color', 'both'].includes(t) ? 0 : BETS[t].base + BETS[t].up * S.up[t]; };
+  const betVal = (S, key) => { const t = KEYS[key][0]; return BETS[t].base + BETS[t].up * S.up[t]; };
   const chance = (S, key) => { let a = 0, b = 0; for (const p of S.wheel) { const w = width(S, p); b += w; if (match(S, key, p)) a += w; } return a / b; };
   const pocket = (S, id) => S.wheel.find(p => p.id === id);
 
@@ -193,7 +187,7 @@
     S.lastKeys = now; S.last = JSON.parse(JSON.stringify(S.bets)); S.spin++;
     return { balls: [], need: ballsOf(S), win: 0, mult: 1, any: false, color: '', parity: '', used: 0, prev: S.recent.filter(id => pocket(S, id)) };
   }
-  const aim = (S, rnd) => { if (bossOn(S, 'dizzy')) S.wheel = shuffle(S.wheel, rnd); return weighted(S.wheel, p => width(S, p), rnd).id; };
+  const aim = (S, rnd) => weighted(S.wheel, p => width(S, p), rnd).id;
   const beside = (S, id, d) => { const i = S.wheel.findIndex(p => p.id === id), n = S.wheel.length; return S.wheel[(i + d + n) % n].id; };
   const nudge = (S, T, id, d) => { S.nudged++; T.used++; return beside(S, id, d); };
 
@@ -284,8 +278,7 @@
   // 베팅 하나가 끝날 때마다 부른다. 납부일이면 자릿세를 낸 뒤에 부르고, 그때 한도가 오르고 새 밑천을 받고 상점 물건이 바뀐다
   function advance(S, rnd) {
     const paid = due(S), free = ++S.turn % FREE === 0; if (free) { S.free++; if (has(S, 'saving')) has(S, 'saving').x += .07; } if (free || paid) { S.nudged = 0; S.lucky = false; }
-    if (paid) { S.wheel = S.wheel.filter(p => !p.temp); if (S.bossing) S.boss = shuffle(Object.keys(BOSSES).filter(b => b !== S.boss), rnd)[0]; const m = money(S); S.bossing = false; S.term++; S.spin = S.rolls = S.buys = 0; S.pinned = false; S.big = ''; S.chips = change(S, Math.ceil(m / unit(S)) * unit(S) + baseLimit(S), 16); rollShop(S, rnd); }
-    else if (S.term % 2 === 0 && left(S) === BOSS) { S.bossing = true; if (S.boss === 'crowd') for (let i = 0; i < 4; i++) insert(S, junk(S, true), rnd); }
+    if (paid) { const m = money(S); S.term++; S.spin = S.rolls = S.buys = 0; S.pinned = false; S.big = ''; S.chips = change(S, Math.ceil(m / unit(S)) * unit(S) + baseLimit(S), 16); rollShop(S, rnd); }
     return free;
   }
   // 상점 리셋. 쌓인 무료 리셋부터 쓴다. 무료 리셋은 오른 물건값도 되돌린다
@@ -312,5 +305,5 @@
   }
   const remove = (S, id) => { S.wheel = S.wheel.filter(p => p.id !== id); S.shop.cut = true; };
 
-  root.R = { DUO, BIG, toggleBig, RENT, GAPS, FREE, BOSS, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, BOSSES, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, upPrice, skipGain, isBoss, bossOn, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
+  root.R = { DUO, BIG, toggleBig, RENT, GAPS, FREE, left, reroll, LIMITS, PRICE, DENS, TERMS, due, advance, SLOTS, NUMS, MIN_POCKETS, BETS, KEYS, COATS, UPS, RARITY, START, STREAK_MAX, nudgesLeft, ballsOf, streak, RELICS, COMBOS, newGame, has, goal, limit, limitOf, dens, unit, money, change, gain, exchange, take, pay, bet, unbet, clearBets, fill, stake, staked, walletX, payRent, upPrice, skipGain, nudgesMax, sizeOf, width, isColor, match, betVal, chance, pocket, startSpin, aim, beside, nudge, land, combo, comboX, finish, drop, addRelic, rollRelics, rollShop, betPrice, rollPrice, removePrice, applyUp, remove };
 })(typeof window === 'undefined' ? globalThis : window);

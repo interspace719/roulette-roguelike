@@ -85,10 +85,10 @@
 
   const pending = () => Object.keys(pend).reduce((a, d) => a + d * pend[d], 0), shownMoney = () => R.money(S) - pending();
   function head() {
-    const g = R.goal(S), m = shownMoney(), b = R.BOSSES[S.boss], on = R.isBoss(S), left = R.left(S), balls = Math.max(left, 1), boss = S.term % 2 === 0;
-    $('round').textContent = `납부 ${S.term}${endless ? '' : ' / ' + R.TERMS}`; $('blind').className = on ? 'on' : ''; $('boss').textContent = boss ? `${on ? '보스' : `납부 전 베팅 ${R.BOSS}번은 보스`} ${b.n}: ${b.d}` : '다음 납부에는 보스가 온다';
+    const g = R.goal(S), m = shownMoney(), balls = Math.max(R.left(S), 1);
+    $('round').textContent = `납부 ${S.term}${endless ? '' : ' / ' + R.TERMS}`;
     $('goal').textContent = fmt(g); $('money').textContent = fmt(m); $('bar').style.width = Math.min(100, m / g * 100) + '%'; $('left').textContent = balls > 1 ? `납부까지 베팅 ${balls}번` : '이번 베팅 뒤에 납부'; $('nudges').textContent = R.nudgesLeft(S); recent();
-    $('rent').className = m >= g ? 'ok' : balls > 1 ? balls <= R.BOSS ? 'soon' : '' : 'hurry'; $('due').textContent = m >= g ? '자릿세 준비 끝' : `${fmt(g - m)} 모자란다`;
+    $('rent').className = m >= g ? 'ok' : balls > 1 ? balls <= 3 ? 'soon' : '' : 'hurry'; $('due').textContent = m >= g ? '자릿세 준비 끝' : `${fmt(g - m)} 모자란다`;
   }
   // 카지노 전광판처럼 최근에 나온 번호를 보여 준다. 맨 위가 방금 나온 공이다
   function recent() {
@@ -170,8 +170,8 @@
   const act = html => { $('actions').innerHTML = html; };
 
   function bet() {
-    phase = 'bet'; document.body.classList.remove('bigrun'); look('tray'); T = null; mood(R.isBoss(S) ? 'boss' : 'bet'); $('panel').className = ''; dp = 0; dm = 1; $('combo').textContent = ''; W.landed = []; W.ball = null; W.more = []; W.idle = true; W.zoomTo = 1; W.glow.clear(); if (stash && !auto) { for (const k in stash) for (const c of stash[k]) R.bet(S, k, c); } else if (stash) R.fill(S, stash, held || Infinity); else autobet(); stash = null; head(); relics(); tray(); board(); calc(); betAct();
-    say(S.term === 1 && !S.spin ? '아래 칩을 고르고 베팅판을 누른다. 끌어다 놓아도 된다' : R.isBoss(S) && R.left(S) === R.BOSS ? `보스 ${R.BOSSES[S.boss].n}: ${R.BOSSES[S.boss].d}` : R.left(S) === 1 && R.money(S) < R.goal(S) && R.money(S) + R.staked(S) >= R.goal(S) ? '이번에 잃으면 자릿세가 모자란다' : '');
+    phase = 'bet'; document.body.classList.remove('bigrun'); look('tray'); T = null; mood('bet'); $('panel').className = ''; dp = 0; dm = 1; $('combo').textContent = ''; W.landed = []; W.ball = null; W.more = []; W.idle = true; W.zoomTo = 1; W.glow.clear(); if (stash && !auto) { for (const k in stash) for (const c of stash[k]) R.bet(S, k, c); } else if (stash) R.fill(S, stash, held || Infinity); else autobet(); stash = null; head(); relics(); tray(); board(); calc(); betAct();
+    say(S.term === 1 && !S.spin ? '아래 칩을 고르고 베팅판을 누른다. 끌어다 놓아도 된다' : R.left(S) === 1 && R.money(S) < R.goal(S) && R.money(S) + R.staked(S) >= R.goal(S) ? '이번에 잃으면 자릿세가 모자란다' : '');
   }
   // 한 번 건 자리에는 다음 판부터 알아서 한도까지 건다. 칩을 빼서 줄였으면(held) 그 금액을 지킨다
   const autobet = () => { if (R.staked(S) || !Object.keys(S.last).length) return; R.fill(S, S.last, held || Infinity); auto = R.staked(S) > 0; if (auto) chipSound(); };
@@ -232,7 +232,7 @@
     await cheer(tier, won.length ? [...new Set(won)] : T.balls.slice(-1)); Music.duck(tier > 1 ? .2 : .5);
     if (end.sum) { look('tray'); const [x, y] = center($('calc')); pop(x, y - 62, '+' + fmt(end.sum), 'sum'); pend = {}; await rain(end.chips, [x, y], tier); } else { tone(200, .5, 'sawtooth', .06, 0, 70); say('빗나갔다'); await wait(500); }
     if (crossed) win(size); relics(); if (end.notes.length) say(end.notes.join('. ')); await wait(crossed ? 1500 : 450); W.zoomTo = 1; Music.duck(1, .5);
-    if (R.money(S) < R.unit(S)) return lost(true); if (R.due(S)) return payday(); const was = R.isBoss(S), free = R.advance(S, rnd), notes = [...end.notes]; if (free) notes.push(`상점 무료 리셋을 얻었다. ${S.free}개 있다`); bet(); if (free) kick($('shop'), 'zap'); if (R.isBoss(S) && !was) return boom(.8); if (notes.length) say(notes.join('. '));
+    if (R.money(S) < R.unit(S)) return lost(true); if (R.due(S)) return payday(); const free = R.advance(S, rnd), notes = [...end.notes]; if (free) notes.push(`상점 무료 리셋을 얻었다. ${S.free}개 있다`); bet(); if (free) kick($('shop'), 'zap'); if (notes.length) say(notes.join('. '));
   }
   function win(size) {
     mood('win'); W.party = 2600; W.kick = 2; boom(1.2); kick($('app'), 'shake'); [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, .3, 'square', .06, i * .09); tone(f / 2, .3, 'triangle', .1, i * .09); });
@@ -297,7 +297,7 @@
       if (d.bet) { put(d.bet, sel); return; } if (d.off) { R.unbet(S, d.off); auto = false; held = R.staked(S); return rebuild(); }
       if (d.clear !== undefined) { R.clearBets(S); auto = false; held = 0; return rebuild(); } if (d.max !== undefined) { held = 0; R.fill(S, R.staked(S) ? S.bets : S.last); auto = true; chipSound(); return rebuild(); } if (d.double !== undefined) { auto = false; held = 0; const b = JSON.parse(JSON.stringify(S.bets)); let why = ''; for (const k in b) for (const c of b[k]) why = R.bet(S, k, c) || why; chipSound(); rebuild(); if (why) say(why === 'limit' ? '한도까지만 걸었다' : '가진 돈까지만 걸었다'); return; }
       if (b.id === 'main') return shoot(); if (b.id === 'shop') { stash = JSON.parse(JSON.stringify(S.bets)); R.clearBets(S); return shop(); }
-      if (b.id === 'big') { const plan = JSON.parse(JSON.stringify(R.staked(S) ? S.bets : S.last)); R.toggleBig(S); R.fill(S, plan, S.big ? Infinity : held || Infinity); auto = R.staked(S) > 0; document.body.classList.toggle('bigrun', S.big === 'on'); Music.mood(S.big === 'on' ? 'big' : R.isBoss(S) ? 'boss' : 'bet'); if (S.big) { boom(1.1); [110, 147, 220].forEach((f, i) => tone(f, .4, 'sawtooth', .07, i * .09)); say(`큰판! 이번 판만 ${fmt(R.limit(S))}까지 건다`); } else say(''); return rebuild(); }
+      if (b.id === 'big') { const plan = JSON.parse(JSON.stringify(R.staked(S) ? S.bets : S.last)); R.toggleBig(S); R.fill(S, plan, S.big ? Infinity : held || Infinity); auto = R.staked(S) > 0; document.body.classList.toggle('bigrun', S.big === 'on'); Music.mood(S.big === 'on' ? 'big' : 'bet'); if (S.big) { boom(1.1); [110, 147, 220].forEach((f, i) => tone(f, .4, 'sawtooth', .07, i * .09)); say(`큰판! 이번 판만 ${fmt(R.limit(S))}까지 건다`); } else say(''); return rebuild(); }
     }
     if (phase === 'relic') {
       if (d.take) { if (S.relics.length >= R.SLOTS) { swapFor = d.take; return relicPick(); } return take(d.take); } if (d.drop) { R.drop(S, d.drop); return take(swapFor); } if (d.back !== undefined) { swapFor = null; return relicPick(); }
@@ -341,14 +341,12 @@
   $('cv').addEventListener('click', e => {
     if (!S) return; const p = W.pocketAt(e.clientX, e.clientY); if (!p) return;
     if (phase === 'target' && p.zero && ['red', 'black', 'num', 'rm'].includes(target.k)) return say('초록 0은 하우스 칸이라 못 바꾼다. 좁히기는 된다');
-    if (phase === 'target' && p.temp) return say('꽝 손님 칸은 납부하면 사라진다');
     if (phase === 'target' && !busyShop && target.ids.length < target.pick) { const i = target.ids.indexOf(p.id); if (i >= 0) { target.ids.splice(i, 1); W.pick.delete(p.id); } else { target.ids.push(p.id); W.pick.add(p.id); } tone(600 + 120 * target.ids.length, .07, 'triangle', .12); picking(); if (target.ids.length === target.pick) { if (target.k === 'num') pickNum(); else apply(); } return; }
     if (['bet', 'shop', 'relic'].includes(phase)) say(p.junk ? '꽝 칸: 칩이 안 맞는다' : p.zero && !p.coat && !p.bonus ? '초록 0: 0번에 건 칩만 맞는다' : `${p.num}번 ${{ red: '빨강', black: '검정', green: '초록' }[p.color]}: ${p.bonus ? '상금 한도의 ' + p.bonus + '%' : '상금 없음'}${p.size !== 'mid' ? R.sizeOf(S, p) === 'wide' ? ', 넓은 칸' : ', 좁은 칸' : ''}${p.coat ? `, ${R.COATS[p.coat].n} (${R.COATS[p.coat].d})` : ''}`);
   });
   // 공이 도는 동안 누르면 바로 결과를 보여 준다
   addEventListener('pointerdown', e => { if (W.skip && !e.target.closest('#side,#relics,#over')) W.skip(); });
   addEventListener('keydown', e => { if (!$('over').hidden) return; if (phase === 'nudge' && choose) { const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 0, ArrowDown: 0, ' ': 0 }[e.key]; if (n !== undefined && !e.repeat) { e.preventDefault(); choose(n); } } else if (phase === 'bet' && e.key === ' ' && !e.repeat && R.staked(S)) { e.preventDefault(); shoot(); } else if (e.key === ' ' && W.skip && !e.repeat) { e.preventDefault(); W.skip(); } });
-  $('blind').addEventListener('click', () => say($('boss').textContent));
   const opts = () => { $('fast').textContent = `배속 ×${speed}`; $('mute').textContent = mute ? '소리 꺼짐' : music ? '소리 켜짐' : '효과음만'; };
 
   Promise.all([...Object.keys(ART).map(bake), document.fonts.load('700 24px Galmuri11', '룰렛 0123').catch(() => 0)]).then(() => { opts(); start(); intro(); });
