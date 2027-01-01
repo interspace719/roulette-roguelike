@@ -43,7 +43,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 </style>
 <header id="hud">
   <div class="tag" id="rnd">1판</div>
-  <div id="plate"><div id="nums"><span id="sc">0</span><small> / <span id="tg">100</span></small></div><div id="bar"><div id="fill"></div><canvas id="ride" width="96" height="96" aria-hidden="true"></canvas></div></div>
+  <div id="plate"><div id="nums"><span id="sc">0</span><small> / <span id="tg">12</span></small></div><div id="bar"><div id="fill"></div><canvas id="ride" width="96" height="96" aria-hidden="true"></canvas></div></div>
   <button class="tag" id="mute" aria-label="소리 끄기"></button>
 </header>
 <style>
@@ -155,7 +155,7 @@ const pc=x=>Math.round(x*100)+'%';
 const UPS = [
   {id:'handful', name:'한 줌 더',       tier:0, max:8,  text:'팬에 옥수수가 더 많이 깔린다', now:n=>'+'+20*n+'알'},
   {id:'heat',    name:'센 불',          tier:0, max:12, text:'알이 터질 때 불이 더 멀리 번진다', now:n=>'거리 +'+pc(Math.pow(1.10,n)-1)},
-  {id:'salt',    name:'소금',           tier:0, max:99, text:'모든 알의 기본 점수가 오른다', now:n=>'한 알 '+(10+3*n)+'점'},
+  {id:'salt',    name:'소금',           tier:0, max:99, text:'모든 알의 기본 점수가 오른다', now:n=>'한 알 '+(1+.3*n).toFixed(1).replace('.0','')+'점'},
   {id:'chili',   name:'할라피뇨',       tier:0, max:6,  text:'초록 알이 섞여 나온다. 점수 3배에 불도 두 배 멀리 번진다', now:n=>'100알 중 '+7*n+'알'},
   {id:'caramel', name:'카라멜',         tier:0, max:6,  text:'갈색 알이 섞여 나온다. 터지면 새 옥수수 2알이 튀어나온다', now:n=>'100알 중 '+8*n+'알'},
   {id:'lid',     name:'뚜껑',           tier:0, max:6,  text:'터진 자리에 불이 더 오래 남아 지나가던 알도 터뜨린다', now:n=>'시간 +'+20*n+'%'},
@@ -188,7 +188,7 @@ function statsOf(up,round=1){
     R: 36 * Math.pow(1.10,n('heat')),
     tapR: 62 * Math.pow(1.05,n('heat')),
     life: 0.52 * (1+0.2*n('lid')),
-    base: 10+3*n('salt'),
+    base: 1+.3*n('salt'),
     taps: 3+n('finger'),
     step: 10-n('beat'),
     magnet: n('magnet'),
@@ -204,11 +204,11 @@ function statsOf(up,round=1){
   };
 }
 
-const TARGETS = [100,220,420,750,1300,2200,3700,6000,9600,15000];
+const TARGETS = [10,22,42,75,130,230,400,700,1220,2150];
 function targetOf(round){
   if(round<=TARGETS.length) return TARGETS[round-1];
   let t = TARGETS[TARGETS.length-1];
-  for(let i=TARGETS.length+1;i<=round;i++) t *= 1.48 + (i-10)*0.012;
+  for(let i=TARGETS.length+1;i<=round;i++) t *= 1.68 + (i-10)*0.03;
   const p = Math.pow(10,Math.max(0,Math.floor(Math.log10(t))-1));
   return Math.round(t/p)*p;
 }
@@ -259,7 +259,7 @@ class Round{
     const s=this.s; this.combo++; this.popped++; this.run.pops++;
     if(this.combo>this.maxChain) this.maxChain=this.combo;
     if(c.k==='butter') this.extra+=1;
-    const w=c.k==='gold'?20:c.k==='king'?10:c.k==='boss'?30:c.k==='chili'||c.k==='cheese'?3:1, pts=Math.round(w*this.worth);
+    const w=c.k==='gold'?20:c.k==='king'?10:c.k==='boss'?30:c.k==='chili'||c.k==='cheese'?3:1, pts=w*this.worth; // kept exact, rounded only on screen
     this.score+=pts;
     const R=s.R*Math.min(2,1+s.snow*Math.floor(this.combo/20))*(c.k==='chili'?2:c.k==='king'?2:c.k==='boss'?3.2:1);
     this.pops.push({k:c.k,x:c.x,y:c.y,R,t:0,life:s.life,seed:c.seed,hit:null});
@@ -326,7 +326,7 @@ class Round{
       const last=this.combo; this.combo=0; this.nextRefill=30; this.pours=0; this.fired=false;
       if(last) this.ev.push({t:'chainEnd',n:last});
       const empty=!corn.length;
-      if(empty){ this.sweeps++; this.score=Math.round(this.score*this.s.sweep); this.ev.push({t:'sweep',m:this.s.sweep}); if(this.score>=this.target) this.passed=true; }
+      if(empty){ this.sweeps++; this.score*=this.s.sweep; this.ev.push({t:'sweep',m:this.s.sweep}); if(this.score>=this.target) this.passed=true; }
       if(this.passed) this.finish('win'); else if(!this.taps) this.finish('lose'); else this.pour(empty);
     }
   }
@@ -360,6 +360,7 @@ function draw(run,totalPops,luck,rnd=Math.random,skip=[]){
 const $=id=>document.getElementById(id), TAU=Math.PI*2, INK='#3a0710', WHITE='#fff9ec', FAT='"Bagel Fat One","Jua","Apple SD Gothic Neo",sans-serif';
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
+const fmt1=n=>n<100?String(Math.round(n*10)/10):fmt(n); // small per-kernel points keep one decimal
 function fmt(n){
   n=Math.round(n); if(n<10000) return n.toLocaleString('ko-KR');
   for(const [v,u] of [[1e16,'경'],[1e12,'조'],[1e8,'억'],[1e4,'만']]) if(n>=v){ const x=n/v; return (x<100?Math.floor(x*10)/10:Math.floor(x).toLocaleString('ko-KR'))+u; }
@@ -369,7 +370,8 @@ function fmt(n){
 const KEY='popcorn-brain-v1';
 let rec={score:0,round:0,chain:0,pops:0,mute:false};
 try{ Object.assign(rec,JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
-if(!rec.v){ rec.score*=10; rec.v=2; } // v2: one kernel is worth 10 points instead of 1
+if(rec.v===2) rec.score=Math.round(rec.score/10); // v2 briefly used 10 points per kernel
+rec.v=3;
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(rec)); }catch(e){} };
 
 /* ---------- drawing the cast ---------- */
@@ -559,7 +561,7 @@ function react(ev){
   for(const e of ev){
     if(e.t==='tap'){ snd.tap(e.perfect); shake=Math.max(shake,e.perfect?7:3); buzz(e.perfect?25:10); if(e.perfect) say('딱 좋아! 연쇄 +5',e.x,clamp(e.y-e.R-14,40,H-30),24,'#ffe14d'); }
     if(e.t==='pop'){
-      snd.pop(e.k); punch=1; lastCombo={n:e.combo,m:e.mult,t:0,each:Math.round(rd.worth/rd.mult)}; heat=Math.min(1,heat+.012);
+      snd.pop(e.k); punch=1; lastCombo={n:e.combo,m:e.mult,t:0,each:rd.worth/rd.mult}; heat=Math.min(1,heat+.012);
       crumbs(e.x,e.y,e.k==='boss'?60:e.k==='king'?22:rd.pops.length>60?1:4,PUFF[e.k][0],e.k==='boss'?420:190);
       if(e.k==='chili') shake=Math.max(shake,6);
       const room=words.filter(w=>w.small).length<3, small=(t,z,c)=>{ if(room){ say(t,e.x,e.y,z,c); words[words.length-1].small=true; } };
@@ -605,7 +607,7 @@ $('re').onclick=()=>{ if(phase!=='cards'||rerolled) return; rerolled=true; buzz(
 function lose(){
   if(run.up.second&&!run.used){ run.used=true; delete run.up.second; chips(); phase='play'; begin(); banner.a='한 번 더!'; return; }
   phase='end';
-  const before=rec.pops, total=run.total+rd.score, bestS=total>rec.score, gap=rd.target-rd.score;
+  const before=rec.pops, total=Math.floor(run.total+rd.score), bestS=total>rec.score, gap=Math.ceil(rd.target-rd.score);
   rec.pops+=run.pops; rec.score=Math.max(rec.score,total); rec.round=Math.max(rec.round,run.round); rec.chain=Math.max(rec.chain,run.chain); save();
   $('eh').textContent=run.round+'판에서 탔다';
   $('ep').textContent=`${rd.score/rd.target>.7?'딱 ':''}${fmt(gap)}점 모자랐다. ${STATE.filter(s=>run.round>=s[0]).pop()[1]}`;
@@ -629,7 +631,7 @@ function help(on,mine){
   const s=statsOf(run.up,run.round), rule=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`;
   $('rules').innerHTML=rule('터뜨리기','팬을 꾹 누르면 원이 커진다. 손을 떼면 원 안의 알이 터진다. 원이 노랗게 변한 순간에 떼면 더 넓게 터지고 연쇄 5개를 덤으로 받는다.')
     +rule('연쇄','터진 알은 옆에 있는 알도 터뜨린다. 이렇게 한 번에 이어진 수가 연쇄다.')
-    +rule('점수 배수',`연쇄 ${s.step}알마다 배수가 1씩 오른다. 한 알이 ${s.base}점일 때 배수가 ×3이면 한 알에 ${s.base*3}점을 받는다. 연쇄가 끝나면 ${run.up.butter?'버터로 올린 배수만 남는다':'다시 ×1부터다'}.`)
+    +rule('점수 배수',`연쇄 ${s.step}알마다 배수가 1씩 오른다. 한 알이 ${fmt1(s.base)}점일 때 배수가 ×3이면 한 알에 ${fmt1(s.base*3)}점을 받는다. 연쇄가 끝나면 ${run.up.butter?'버터로 올린 배수만 남는다':'다시 ×1부터다'}.`)
     +rule('터치',`아래 불꽃이 남은 터치 수다. 한 판에 ${s.taps}번 누를 수 있고, 누를 때마다 옥수수가 새로 채워진다. 다 쓸 때까지 목표 점수를 못 넘으면 끝난다.`)
     +rule('싹쓸이',`팬을 싹 비우면 그 판 점수가 ${s.sweep}배가 되고, 터치가 남았으면 팬이 다시 꽉 찬다.`)
     +rule('재료','판을 깰 때마다 하나 고른다. 마음에 안 들면 한 번 다시 뽑을 수 있다. 점수만 올리기보다 많이 터지게 하는 재료와 섞는 편이 멀리 간다.')
@@ -683,7 +685,7 @@ function frame(now){
   if(!rd.busy) heat=Math.max(0,heat-dt*.7);
   spin+=dt*(calm?0:.05+heat*.7); punch=Math.max(0,punch-dt*6); shake=Math.max(0,shake-dt*34); flash=Math.max(0,flash-dt*3.2); lastCombo.t+=dt;
   shown+=(rd.score-shown)*Math.min(1,dt*14); if(Math.abs(rd.score-shown)<.6) shown=rd.score;
-  $('sc').textContent=fmt(shown); const go=Math.min(1,shown/rd.target); $('fill').style.width=$('ride').style.left=go*100+'%'; $('ride').style.transform=`rotate(${go*540}deg) scale(${.8+go*.35+punch*.15})`;
+  $('sc').textContent=fmt(Math.floor(shown+1e-6)); const go=Math.min(1,shown/rd.target); $('fill').style.width=$('ride').style.left=go*100+'%'; $('ride').style.transform=`rotate(${go*540}deg) scale(${.8+go*.35+punch*.15})`;
   scene(g,c);
 }
 function scene(dt,c){
@@ -734,7 +736,7 @@ function scene(dt,c){
     if(phase!=='title'||caught) text(caught+'알',hold.x,hold.y-full-20<20?hold.y+full+22:hold.y-full-20,24,c.p?'#ffe14d':WHITE);
   } else if(aim.on&&phase==='play'){ ctx.lineWidth=3; ctx.strokeStyle=WHITE; ctx.beginPath(); ctx.arc(aim.x,aim.y,14,0,TAU); ctx.stroke(); }
 
-  if(lastCombo.m>1&&lastCombo.t<1.1&&phase!=='title'){ const s='×'+fmt(lastCombo.m); ctx.globalAlpha=clamp((1.1-lastCombo.t)*3,0,1); text(s,W/2,H-74,wide(s,50+Math.min(34,lastCombo.m),W*.7)*(1+punch*.12),'#ffe14d',.2); const f=`한 알 ${fmt(lastCombo.each)}점 × ${fmt(lastCombo.m)}배 = ${fmt(lastCombo.each*lastCombo.m)}점`; pill(f,H-26,19,WHITE); ctx.globalAlpha=1; }
+  if(lastCombo.m>1&&lastCombo.t<1.1&&phase!=='title'){ const s='×'+fmt(lastCombo.m); ctx.globalAlpha=clamp((1.1-lastCombo.t)*3,0,1); text(s,W/2,H-74,wide(s,50+Math.min(34,lastCombo.m),W*.7)*(1+punch*.12),'#ffe14d',.2); const f=`한 알 ${fmt1(lastCombo.each)}점 × ${fmt(lastCombo.m)}배 = ${fmt1(lastCombo.each*lastCombo.m)}점`; pill(f,H-26,19,WHITE); ctx.globalAlpha=1; }
   else if(phase==='play'&&!hold&&!banner&&!rd.busy&&rd.taps>0){ const f=rd.taps===1&&rd.s.last>1?'마지막 터치! 점수 '+rd.s.last.toFixed(1).replace('.0','')+'배':TIPS[run.round-1]; if(f) pill(f,H-28,19,WHITE); }
   for(const w of words){ w.t+=dt; const t=w.t/w.l, z=w.t<.12?.4+w.t/.12*.75:1.15-Math.min(.15,(w.t-.12)*1.2); ctx.globalAlpha=clamp((1-t)*4,0,1); const s=wide(w.s,w.size,W*.8)*z; ctx.font=`${s}px ${FAT}`; const m=ctx.measureText(w.s).width/2+6; text(w.s,m*2>W?W/2:clamp(w.x,m,W-m),w.y-t*26,s,w.c); } words=words.filter(w=>w.t<w.l); ctx.globalAlpha=1;
   if(banner&&phase==='play'){ banner.t+=dt; const t=banner.t, a=t<.15?t/.15:t>.95?Math.max(0,1-(t-.95)*5):1; ctx.globalAlpha=a; text(banner.a,W/2,H*.4,wide(banner.a,104,W*.85)*(t<.15?.6+a*.4:1),WHITE,.14); text(banner.b,W/2,H*.4+80,wide(banner.b,38,W*.85),'#ffe14d'); ctx.globalAlpha=1; if(t>1.2) banner=null; }
