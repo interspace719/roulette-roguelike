@@ -493,7 +493,7 @@ const cv=$('cv'), ctx=cv.getContext('2d');
 let run, rd, phase='title', offers=[], rerolled=false, W=1, H=1, px=1;
 let hold=null, aim={x:0,y:0}, slow=1, freeze=0, shake=0, heat=0, spin=0, punch=0, shown=0, beatT=0, banner=null, lastCombo={n:0,m:1,t:9}, flash=0, endT=0, luck=0, pinned=0;
 let fly=[], bits=[], words=[], zaps=[];
-const PRAISE=[[20,'바삭!'],[40,'고소해!'],[70,'대박!'],[110,'폭발!'],[160,'뇌가 튀겨진다!'],[230,'팝콘 그 자체!'],[320,'우주 팝콘!']];
+const PRAISE=[[20,'POP!'],[40,'POP POP!'],[70,'BOOM!'],[110,'BIG BOOM!'],[160,'MEGA BOOM!'],[230,'SUPER BOOM!'],[320,'KABOOM!!']];
 const TIPS=['꾹 눌렀다 떼면 터진다','원이 노랄 때 떼면 더 넓게 터진다','한 번에 길게 이을수록 한 알 점수가 커진다','팬을 싹 비우면 점수가 2배','누를 때마다 옥수수가 새로 채워진다'];
 const STATE=[[1,'아직 말랑한 뇌'],[4,'따끈해진 뇌'],[7,'바삭한 뇌'],[10,'고소한 뇌'],[14,'폭발 직전의 뇌'],[20,'완전한 팝콘 브레인'],[30,'우주로 간 팝콘 브레인']];
 
@@ -565,7 +565,7 @@ function react(ev){
       if(e.k==='gold') small('+'+fmt(e.pts),26,'#ffe14d');
       if(e.k==='butter') small('배수 +1',22,'#fff6b8');
       if(e.k==='king'){ shake=Math.max(shake,11); freeze=.05; say('+'+fmt(e.pts),e.x,e.y,28); buzz(30); }
-      if(e.k==='boss'){ shake=22; freeze=.16; flash=1; words=words.filter(w=>!w.big); say('브레인 폭발!',W/2,H*.24,44,'#ffe14d',1.4); words[words.length-1].big=true; buzz([40,30,90]); }
+      if(e.k==='boss'){ shake=22; freeze=.16; flash=1; words=words.filter(w=>!w.big); say('BOOM!',W/2,H*.24,44,'#ffe14d',1.4); words[words.length-1].big=true; buzz([40,30,90]); }
       const p=PRAISE.find(p=>p[0]===e.combo); if(p){ words=words.filter(w=>!w.big); say(p[1],W/2,H*.24,42+Math.min(20,e.combo/12),'#ffe14d',1.1); words[words.length-1].big=true; shake=Math.max(shake,9); buzz(20); }
     }
     if(e.t==='leave'&&fly.length<170) fly.push({k:e.p.k,x:e.p.x,y:e.p.y,r:e.p.R*.6,t:0,l:.34+Math.random()*.16,v:Math.floor(e.p.seed*3),a:e.p.seed*6,x2:W*(.3+Math.random()*.4)});
