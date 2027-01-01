@@ -147,6 +147,7 @@ h1{margin:0;transform:rotate(-4deg);font:min(24vw,15vh,112px)/.88 var(--fat);col
 // Game rules only: no drawing, no sound, no DOM. World units: the pan always has the same area,
 // so a phone and a wide window play the same.
 const AREA = 200000;
+const PULL = 1.5; // the magnet works this many seconds per touch, however long you hold
 const KINDS = ['corn','chili','caramel','cheese','butter','gold','king','boss'];
 
 // text: one plain sentence. now(n): what n copies give, shown on the card as "지금 → 고르면".
@@ -167,7 +168,7 @@ const UPS = [
   {id:'last',    name:'마지막 한 방',   tier:1, max:3,  text:'마지막 터치로 터뜨린 알은 점수를 더 준다', now:n=>'점수 '+(1+.8*n).toFixed(1).replace('.0','')+'배'},
   {id:'mix',     name:'모둠 팝콘',      tier:1, max:3,  text:'섞여 나오는 특별한 알을 여러 종류 모을수록 모든 점수가 오른다', now:(n,up)=>'종류마다 +'+25*n+'% (지금 '+kindsOf(up)+'종류)'},
   {id:'cheese',  name:'치즈',           tier:1, max:6,  text:'주황 알이 섞여 나온다. 점수 3배에 멀리 있는 4알에도 불을 붙인다', now:n=>'100알 중 '+6*n+'알', need:150},
-  {id:'magnet',  name:'자석 팬',        tier:1, max:3,  text:'누르고 있는 동안 옥수수가 손가락 쪽으로 모인다', now:n=>'힘 '+n, need:600},
+  {id:'magnet',  name:'자석 팬',        tier:1, max:3,  text:'누르는 동안 옥수수가 손가락 쪽으로 모인다. 한 번 누를 때 '+PULL+'초까지만', now:n=>'끄는 힘 '+n+'단계', need:600},
   {id:'twice',   name:'두 번 튀기기',   tier:1, max:4,  text:'보통 알이 터진 자리에 가끔 새 알이 남는다', now:n=>'확률 '+8*n+'%', need:1500},
   {id:'mirror',  name:'쌍불',           tier:2, max:1,  text:'누른 곳의 반대편도 함께 터진다', now:n=>n?'켜짐':'없음', need:3000},
   {id:'refill',  name:'무한 리필',      tier:2, max:2,  text:'연쇄가 30번쯤 이어질 때마다 옥수수가 쏟아진다', now:n=>10*n+'알씩', need:5500},
@@ -246,7 +247,7 @@ class Round{
   tapRadius(charge,perfect){ return this.s.tapR*(.45+.55*charge)*(perfect?1.25:1); }
   tap(x,y,charge,perfect){
     if(this.done||this.taps<=0) return false;
-    this.taps--; this.fired=true;
+    this.taps--; this.fired=true; this.pull=0;
     const R=this.tapRadius(charge,perfect);
     const fire=(x,y)=>this.pops.push({k:'fire',x,y,R,t:0,life:.3,seed:0,hit:null});
     fire(x,y); if(this.s.mirror) fire(this.w-x,this.h-y);
@@ -291,7 +292,7 @@ class Round{
       }
       const q=c.seed<.5, gx=(q?ax:bx)-c.x, gy=(q?ay:by)-c.y, d=Math.hypot(gx,gy)+20;
       c.vx+=gx/d*26*dt; c.vy+=gy/d*26*dt;
-      if(hold&&this.s.magnet&&c.hp<=1){
+      if(hold&&this.s.magnet&&!(this.pull>=PULL)&&c.hp<=1){
         const mx=hold.x-c.x,my=hold.y-c.y,m=Math.hypot(mx,my)+8;
         if(m<190){ const p=Math.min(m,this.s.magnet*85*dt); c.x+=mx/m*p; c.y+=my/m*p; }
       }
@@ -673,7 +674,7 @@ function frame(now){
   const gap=now-prev, dt=Math.min(.05,gap/1000||0); prev=now;
   if(quality===1&&gap<300&&(slowN=Math.max(0,slowN+(gap>27?1:-1)))>25){ quality=.6; fit(); } if(!rd||paused) return;
   const c=hold?charge():null;
-  if(hold){ if(c.p&&!hold.was){ snd.tick(); buzz(8); } hold.was=c.p; if(holdSnd) holdSnd.o.frequency.value=170+c.c*420; }
+  if(hold){ if(c.p&&!hold.was){ snd.tick(); buzz(8); } hold.was=c.p; rd.pull=(rd.pull||0)+dt; if(holdSnd) holdSnd.o.frequency.value=170+c.c*420; }
   const want=hold?.32:1; slow+=(want-slow)*Math.min(1,dt*(hold?14:5));
   if(freeze>0) freeze-=dt; else if(phase==='play'||phase==='title'){ acc+=dt*slow; let n=0; while(acc>=1/90&&n++<8){ rd.step(1/90,hold); acc-=1/90; if(rd.ev.length) react(rd.ev); if(phase==='wait') break; } if(n>=8) acc=0; }
   if(phase==='wait'&&(endT-=dt)<=0){ rd.done==='win'?showCards():lose(); }
@@ -728,6 +729,8 @@ function scene(dt,c){
       ctx.lineWidth=2.5; ctx.strokeStyle='#ffffff90'; ctx.setLineDash([7,7]); ctx.beginPath(); ctx.arc(x,y,full,0,TAU); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle=c.p?'#ffe14d70':'#ffffff2e'; ctx.beginPath(); ctx.arc(x,y,T,0,TAU); ctx.fill(); ctx.lineWidth=c.p?11:8; ctx.strokeStyle=INK; ctx.stroke(); ctx.lineWidth=c.p?7:4; ctx.strokeStyle=c.p?'#ffe14d':WHITE; ctx.stroke();
     }
+    const left=rd.s.magnet?1-(rd.pull||0)/PULL:0; // magnet time left
+    if(left>0){ ctx.lineCap='round'; for(const [lw,col] of [[10,INK],[5,'#8fd8ff']]){ ctx.lineWidth=lw; ctx.strokeStyle=col; ctx.beginPath(); ctx.arc(hold.x,hold.y,full+11,-TAU/4,-TAU/4+TAU*left); ctx.stroke(); } ctx.lineCap='butt'; }
     if(phase!=='title'||caught) text(caught+'알',hold.x,hold.y-full-20<20?hold.y+full+22:hold.y-full-20,24,c.p?'#ffe14d':WHITE);
   } else if(aim.on&&phase==='play'){ ctx.lineWidth=3; ctx.strokeStyle=WHITE; ctx.beginPath(); ctx.arc(aim.x,aim.y,14,0,TAU); ctx.stroke(); }
 
