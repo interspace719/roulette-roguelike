@@ -42,7 +42,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 </style>
 <header id="hud">
   <div class="tag" id="rnd">1판</div>
-  <div id="plate"><div id="nums"><span id="sc">0</span><small> / <span id="tg">8</span></small></div><div id="bar"><div id="fill"></div></div></div>
+  <div id="plate"><div id="nums"><span id="sc">0</span><small> / <span id="tg">100</span></small></div><div id="bar"><div id="fill"></div></div></div>
   <button class="tag" id="mute" aria-label="소리 끄기"></button>
 </header>
 <style>
@@ -83,8 +83,22 @@ h1{margin:0;font:min(19vw,84px)/.92 var(--fat);color:var(--white);-webkit-text-s
 .card b{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:23px/1.15 var(--fat)}
 .card i{font:600 14px/1 var(--txt);font-style:normal;white-space:nowrap}
 .card span{display:block;margin-top:3px;line-height:1.35}
+.card .now{font-weight:800;font-size:14.5px;color:#a50b24}
+#re{position:sticky;bottom:0;border:4px solid var(--ink);background:var(--white);border-radius:16px;font:20px/1 var(--fat);padding:11px 20px 13px;box-shadow:0 5px 0 var(--ink)}
+#re:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+#re:disabled{color:#3a071080;background:#d9c7ae;box-shadow:none;cursor:default}
+@media (max-height:720px){#cards{padding:10px 12px;gap:8px}#cards h2{font-size:24px}#list{gap:7px}.card{grid-template-columns:56px minmax(0,1fr);min-height:0}.card .ic>*{width:42px;height:42px}.card div{padding:7px 11px}.card b{font-size:20px}.card span{font-size:14.5px;line-height:1.3;margin-top:2px}.card .now{font-size:13.5px}#re{font-size:18px;padding:9px 18px 11px}}
+#help{z-index:5;background:var(--ink);justify-content:flex-start}
+#help dl{margin:0;width:min(100%,430px);display:grid;gap:9px;text-align:start}
+#help dl>div{background:var(--white);border-radius:14px;padding:10px 14px}
+#help dt{font:20px/1.2 var(--fat);color:var(--red)}
+#help dd{margin:2px 0 0;line-height:1.4}
+#mine>div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center}
+#mine>div>:first-child{width:40px;height:40px}
+#mine .now{font-weight:800;color:#a50b24}
+#hc{position:sticky;bottom:-8px;border:4px solid var(--ink);background:var(--butter);border-radius:18px;font:25px/1 var(--fat);padding:13px 20px 15px;width:min(100%,430px);box-shadow:0 5px 0 #b97a00}
 </style>
-  <section class="over" id="cards" hidden aria-label="재료 고르기"><h2 id="ct">재료 하나 골라라</h2><p id="cl"></p><div id="list"></div></section>
+  <section class="over" id="cards" hidden aria-label="재료 고르기"><h2 id="ct">재료 하나 골라라</h2><p id="cl"></p><div id="list"></div><button id="re"></button></section>
 <style>
 #burnt{width:min(34vw,20vh,150px);aspect-ratio:1}
 #stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,400px);color:var(--white);gap:4px}
@@ -106,18 +120,26 @@ h1{margin:0;font:min(19vw,84px)/.92 var(--fat);color:var(--white);-webkit-text-s
     <div id="unl"></div>
     <button id="go">다시 튀기기</button>
   </section>
+  <section class="over" id="help" hidden role="dialog" aria-label="게임 설명">
+    <h2>이렇게 튀긴다</h2>
+    <dl id="rules"></dl>
+    <h2 id="mh">내 재료</h2>
+    <dl id="mine"></dl>
+    <button id="hc">알겠다</button>
+  </section>
 </main>
 <style>
 #foot{flex:none;display:flex;align-items:center;gap:12px;height:62px;padding:0 12px;background:var(--butter);border-top:4px solid var(--ink)}
 #taps{display:flex;flex:none;gap:3px}
 #taps svg{width:26px;height:32px;transition:transform .2s,opacity .2s}
 #taps .off{opacity:.22;transform:scale(.8)}
-#have{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-inline-start:auto;padding:6px 6px 4px 2px}
+#have{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-inline-start:auto;padding:6px 6px 4px 2px;border:0;background:none}
+#q{flex:none;width:42px;height:42px;border-radius:50%;background:var(--white);font-size:25px}
 #have span{position:relative;flex:none;width:38px;height:38px;display:grid;place-items:center}
 #have span>:first-child{width:36px;height:36px}
 #have em{position:absolute;right:-5px;top:-5px;min-width:19px;height:19px;border-radius:10px;background:var(--ink);color:var(--white);font:800 13px/19px var(--txt);text-align:center;padding:0 4px}
 </style>
-<footer id="foot"><div id="taps" role="img" aria-label="남은 터치"></div><div id="have"></div></footer>
+<footer id="foot"><div id="taps" role="img" aria-label="남은 터치"></div><button id="have" aria-label="내 재료 설명 보기"></button><button class="tag" id="q" aria-label="게임 설명 보기">?</button></footer>
 </div>
 <script>
 // Game rules only: no drawing, no sound, no DOM. World units: the pan always has the same area,
@@ -125,26 +147,33 @@ h1{margin:0;font:min(19vw,84px)/.92 var(--fat);color:var(--white);-webkit-text-s
 const AREA = 200000;
 const KINDS = ['corn','chili','caramel','cheese','butter','gold','king','boss'];
 
+// text: one plain sentence. now(n): what n copies give, shown on the card as "지금 → 고르면".
+const pc=x=>Math.round(x*100)+'%';
 const UPS = [
-  {id:'handful', name:'한 줌 더',       tier:0, max:99, text:'옥수수 +15알'},
-  {id:'heat',    name:'센 불',          tier:0, max:12, text:'터지는 범위 +10%'},
-  {id:'salt',    name:'소금',           tier:0, max:99, text:'한 알당 점수 +1'},
-  {id:'chili',   name:'할라피뇨',       tier:0, max:6,  text:'매운 알 등장. 두 배 넓게 터진다'},
-  {id:'caramel', name:'카라멜',         tier:0, max:6,  text:'끈적한 알 등장. 터지면 3알로 갈라진다'},
-  {id:'lid',     name:'뚜껑',           tier:0, max:6,  text:'터진 열기가 20% 오래 남는다'},
-  {id:'butter',  name:'버터',           tier:1, max:6,  text:'버터 알 등장. 터지면 배수 +2'},
-  {id:'gold',    name:'황금 알',        tier:1, max:6,  text:'황금 알 등장. 점수 20배'},
-  {id:'king',    name:'대왕 알',        tier:1, max:5,  text:'대왕 등장. 깨면 10알이 쏟아진다'},
-  {id:'finger',  name:'손가락 하나 더', tier:1, max:3,  text:'판마다 터치 +1'},
-  {id:'beat',    name:'빠른 박자',      tier:1, max:5,  text:'배수가 1알 더 빨리 오른다'},
-  {id:'cheese',  name:'치즈',           tier:1, max:6,  text:'치즈 알 등장. 멀리 있는 4알에 불을 붙인다', need:150},
-  {id:'magnet',  name:'자석 팬',        tier:1, max:3,  text:'누르는 동안 옥수수가 몰려온다', need:600},
-  {id:'twice',   name:'두 번 튀기기',   tier:1, max:4,  text:'10% 확률로 터진 자리에 새 알이 남는다', need:1500},
-  {id:'mirror',  name:'쌍불',           tier:2, max:1,  text:'누른 곳의 반대편도 함께 터진다', need:3000},
-  {id:'refill',  name:'무한 리필',      tier:2, max:2,  text:'30연쇄마다 10알이 쏟아진다', need:5500},
-  {id:'sweep',   name:'싹쓸이왕',       tier:2, max:3,  text:'싹쓸이 보너스 배수 +1', need:9000},
-  {id:'second',  name:'덜 탄 팝콘',     tier:2, max:1,  text:'실패해도 그 판을 한 번 다시 한다', need:14000},
+  {id:'handful', name:'한 줌 더',       tier:0, max:8,  text:'팬에 옥수수가 더 많이 깔린다', now:n=>'+'+20*n+'알'},
+  {id:'heat',    name:'센 불',          tier:0, max:12, text:'알이 터질 때 불이 더 멀리 번진다', now:n=>'거리 +'+pc(Math.pow(1.10,n)-1)},
+  {id:'salt',    name:'소금',           tier:0, max:99, text:'모든 알의 기본 점수가 오른다', now:n=>'한 알 '+(10+3*n)+'점'},
+  {id:'chili',   name:'할라피뇨',       tier:0, max:6,  text:'초록 알이 섞여 나온다. 점수 3배에 불도 두 배 멀리 번진다', now:n=>'100알 중 '+7*n+'알'},
+  {id:'caramel', name:'카라멜',         tier:0, max:6,  text:'갈색 알이 섞여 나온다. 터지면 새 옥수수 2알이 튀어나온다', now:n=>'100알 중 '+8*n+'알'},
+  {id:'lid',     name:'뚜껑',           tier:0, max:6,  text:'터진 자리에 불이 더 오래 남아 지나가던 알도 터뜨린다', now:n=>'시간 +'+20*n+'%'},
+  {id:'butter',  name:'버터',           tier:1, max:6,  text:'하얀 알이 섞여 나온다. 터질 때마다 이번 판 내내 점수 배수가 1씩 오른다', now:n=>'100알 중 '+4*n+'알'},
+  {id:'gold',    name:'황금 알',        tier:1, max:6,  text:'반짝이는 알이 섞여 나온다. 보통 알 20개만큼 점수를 준다', now:n=>'100알 중 '+3*n+'알'},
+  {id:'king',    name:'대왕 알',        tier:1, max:5,  text:'왕관 쓴 큰 알이 나온다. 불이 4번 닿으면 깨지고 옥수수 15알이 쏟아진다', now:n=>n+'마리'},
+  {id:'finger',  name:'손가락 하나 더', tier:1, max:3,  text:'판마다 터치할 수 있는 횟수가 는다', now:n=>3+n+'번'},
+  {id:'beat',    name:'빠른 박자',      tier:1, max:4,  text:'점수 배수가 더 빨리 오른다', now:n=>10-n+'알마다 +1배'},
+  {id:'snow',    name:'눈덩이',         tier:1, max:3,  text:'연쇄가 길어질수록 불이 점점 멀리 번진다. 최대 2배까지', now:n=>n?'20연쇄마다 거리 +'+6*n+'%':'없음'},
+  {id:'last',    name:'마지막 한 방',   tier:1, max:3,  text:'마지막 터치로 터뜨린 알은 점수를 더 준다', now:n=>'점수 '+(1+.8*n).toFixed(1).replace('.0','')+'배'},
+  {id:'mix',     name:'모둠 팝콘',      tier:1, max:3,  text:'섞여 나오는 특별한 알을 여러 종류 모을수록 모든 점수가 오른다', now:(n,up)=>'종류마다 +'+25*n+'% (지금 '+kindsOf(up)+'종류)'},
+  {id:'cheese',  name:'치즈',           tier:1, max:6,  text:'주황 알이 섞여 나온다. 점수 3배에 멀리 있는 4알에도 불을 붙인다', now:n=>'100알 중 '+6*n+'알', need:150},
+  {id:'magnet',  name:'자석 팬',        tier:1, max:3,  text:'누르고 있는 동안 옥수수가 손가락 쪽으로 모인다', now:n=>'힘 '+n, need:600},
+  {id:'twice',   name:'두 번 튀기기',   tier:1, max:4,  text:'보통 알이 터진 자리에 가끔 새 알이 남는다', now:n=>'확률 '+8*n+'%', need:1500},
+  {id:'mirror',  name:'쌍불',           tier:2, max:1,  text:'누른 곳의 반대편도 함께 터진다', now:n=>n?'켜짐':'없음', need:3000},
+  {id:'refill',  name:'무한 리필',      tier:2, max:2,  text:'연쇄가 30번쯤 이어질 때마다 옥수수가 쏟아진다', now:n=>10*n+'알씩', need:5500},
+  {id:'sweep',   name:'싹쓸이왕',       tier:2, max:3,  text:'팬을 싹 비웠을 때 점수가 더 크게 불어난다', now:n=>'점수 '+(2+n)+'배', need:9000},
+  {id:'second',  name:'덜 탄 팝콘',     tier:2, max:1,  text:'실패해도 그 판을 한 번 다시 한다', now:n=>n?'1번':'없음', need:14000},
 ];
+const SPECIAL=['chili','caramel','butter','gold','king','cheese'];
+const kindsOf=up=>SPECIAL.filter(k=>up[k]).length;
 const UP = Object.fromEntries(UPS.map(u=>[u.id,u]));
 
 function newRun(){ return {round:1,total:0,pops:0,chain:0,up:{},used:false}; }
@@ -152,28 +181,31 @@ function newRun(){ return {round:1,total:0,pops:0,chain:0,up:{},used:false}; }
 function statsOf(up,round=1){
   const n = id => up[id]||0;
   return {
-    count: 36 + 15*n('handful') + 3*(round-1),
+    count: 50 + 20*n('handful') + Math.min(100,4*(round-1)),
     R: 36 * Math.pow(1.10,n('heat')),
     tapR: 62 * Math.pow(1.05,n('heat')),
     life: 0.52 * (1+0.2*n('lid')),
-    base: 1+n('salt'),
+    base: 10+3*n('salt'),
     taps: 3+n('finger'),
-    step: 8-n('beat'),
+    step: 10-n('beat'),
     magnet: n('magnet'),
-    twice: 0.10*n('twice'),
+    twice: 0.08*n('twice'),
     mirror: n('mirror')>0,
     refill: 10*n('refill'),
     sweep: 2+n('sweep'),
+    last: 1+.8*n('last'),
+    mix: 1+.25*n('mix')*kindsOf(up),
+    snow: .06*n('snow'),
     king: n('king'),
-    p: {chili:.06*n('chili'), caramel:.08*n('caramel'), cheese:.06*n('cheese'), butter:.05*n('butter'), gold:.03*n('gold')},
+    p: {chili:.07*n('chili'), caramel:.08*n('caramel'), cheese:.06*n('cheese'), butter:.04*n('butter'), gold:.03*n('gold')},
   };
 }
 
-const TARGETS = [8,16,30,52,80,140,230,390,660,1100,1800,3000];
+const TARGETS = [100,220,420,750,1300,2200,3700,6000,9600,15000];
 function targetOf(round){
   if(round<=TARGETS.length) return TARGETS[round-1];
   let t = TARGETS[TARGETS.length-1];
-  for(let i=TARGETS.length+1;i<=round;i++) t *= 1.6 + (i-12)*0.04;
+  for(let i=TARGETS.length+1;i<=round;i++) t *= 1.48 + (i-10)*0.012;
   const p = Math.pow(10,Math.max(0,Math.floor(Math.log10(t))-1));
   return Math.round(t/p)*p;
 }
@@ -184,7 +216,7 @@ class Round{
     this.resize(w,h);
     this.target=targetOf(run.round); this.score=0; this.taps=this.s.taps;
     this.combo=0; this.extra=0; this.time=0; this.nextRefill=30; this.done=null;
-    this.corn=[]; this.pops=[]; this.ev=[]; this.popped=0; this.maxChain=0; this.swept=false; this.passed=false;
+    this.corn=[]; this.pops=[]; this.ev=[]; this.popped=0; this.maxChain=0; this.sweeps=0; this.passed=false; this.fired=false;
     for(let i=0;i<this.s.count;i++) this.add(this.kind());
     for(let i=0;i<this.s.king;i++) this.add('king');
     this.boss = run.round%5===0;
@@ -206,11 +238,13 @@ class Round{
     c.max=c.hp; this.corn.push(c); return c;
   }
   get mult(){ return 1+Math.floor(this.combo/this.s.step)+this.extra; }
+  get lastTap(){ return this.taps===0&&this.s.last>1; }
+  get worth(){ return this.s.base*this.mult*this.s.mix*(this.lastTap?this.s.last:1); } // points for one plain kernel right now
   get busy(){ if(this.pops.length) return true; for(const c of this.corn) if(c.lit>=0) return true; return false; }
   tapRadius(charge,perfect){ return this.s.tapR*(.45+.55*charge)*(perfect?1.25:1); }
   tap(x,y,charge,perfect){
     if(this.done||this.taps<=0) return false;
-    this.taps--;
+    this.taps--; this.fired=true;
     const R=this.tapRadius(charge,perfect);
     const fire=(x,y)=>this.pops.push({k:'fire',x,y,R,t:0,life:.3,seed:0,hit:null});
     fire(x,y); if(this.s.mirror) fire(this.w-x,this.h-y);
@@ -221,13 +255,13 @@ class Round{
   explode(c){
     const s=this.s; this.combo++; this.popped++; this.run.pops++;
     if(this.combo>this.maxChain) this.maxChain=this.combo;
-    if(c.k==='butter') this.extra+=2;
-    const w=c.k==='gold'?20:c.k==='king'?10:c.k==='boss'?30:1, pts=s.base*w*this.mult;
+    if(c.k==='butter') this.extra+=1;
+    const w=c.k==='gold'?20:c.k==='king'?10:c.k==='boss'?30:c.k==='chili'||c.k==='cheese'?3:1, pts=Math.round(w*this.worth);
     this.score+=pts;
-    const R=s.R*(c.k==='chili'?2:c.k==='king'?2:c.k==='boss'?3.2:1);
+    const R=s.R*Math.min(2,1+s.snow*Math.floor(this.combo/20))*(c.k==='chili'?2:c.k==='king'?2:c.k==='boss'?3.2:1);
     this.pops.push({k:c.k,x:c.x,y:c.y,R,t:0,life:s.life,seed:c.seed,hit:null});
     this.ev.push({t:'pop',k:c.k,x:c.x,y:c.y,R,pts,combo:this.combo,mult:this.mult});
-    const spill=c.k==='caramel'?3:c.k==='king'?10:c.k==='boss'?30:0;
+    const spill=c.k==='caramel'?2:c.k==='king'?15:c.k==='boss'?30:0;
     for(let i=0;i<spill;i++) this.add('corn',c.x,c.y,c.k==='boss'?430:c.k==='king'?300:190);
     if(s.twice && c.k==='corn' && this.rnd()<s.twice) this.add('corn',c.x,c.y,150);
     if(c.k==='cheese'){
@@ -284,12 +318,19 @@ class Round{
       if(c.lit<=0){ corn.splice(i,1); this.explode(c); }
     }
     for(let i=pops.length-1;i>=0;i--) if(pops[i].t>pops[i].life){ const p=pops[i]; pops.splice(i,1); if(p.k!=='fire') this.ev.push({t:'leave',p}); }
-    if(!this.busy && (this.combo||this.taps===0||!corn.length||this.passed)){
-      const last=this.combo; this.combo=0; this.nextRefill=30;
+    if(!this.busy && this.fired){
+      // The chain is over. Never end a round while taps are left: the pan gets topped up instead.
+      const last=this.combo; this.combo=0; this.nextRefill=30; this.pours=0; this.fired=false;
       if(last) this.ev.push({t:'chainEnd',n:last});
-      if(!corn.length&&!this.swept){ this.swept=true; this.score*=this.s.sweep; this.ev.push({t:'sweep',m:this.s.sweep}); if(!this.passed&&this.score>=this.target) this.passed=true; }
-      if(this.passed) this.finish('win'); else if(!this.taps||!corn.length) this.finish('lose');
+      const empty=!corn.length;
+      if(empty){ this.sweeps++; this.score=Math.round(this.score*this.s.sweep); this.ev.push({t:'sweep',m:this.s.sweep}); if(this.score>=this.target) this.passed=true; }
+      if(this.passed) this.finish('win'); else if(!this.taps) this.finish('lose'); else this.pour(empty);
     }
+  }
+  pour(full){
+    const n=full?this.s.count:Math.min(Math.ceil(this.s.count*.5),Math.max(0,Math.ceil(this.s.count*1.25)-this.corn.length));
+    for(let i=0;i<n;i++) this.add(this.kind());
+    if(n) this.ev.push({t:'pour',n});
   }
   finish(r){
     this.done=r; this.run.chain=Math.max(this.run.chain,this.maxChain);
@@ -300,8 +341,8 @@ class Round{
 
 // Bigger overshoot, better cards.
 function luckOf(ratio){ return ratio>=8?3:ratio>=4?2:ratio>=2?1:0; }
-function draw(run,totalPops,luck,rnd=Math.random){
-  const pool=UPS.filter(u=>(run.up[u.id]||0)<u.max && (!u.need||totalPops>=u.need)), out=[];
+function draw(run,totalPops,luck,rnd=Math.random,skip=[]){
+  const pool=UPS.filter(u=>(run.up[u.id]||0)<u.max && (!u.need||totalPops>=u.need) && !skip.includes(u)), out=[];
   const w=u=>u.tier===0?10:u.tier===1?[5,7,10,14][luck]:[1,2,4,8][luck];
   while(out.length<3&&pool.length){
     let r=rnd()*pool.reduce((a,u)=>a+w(u),0), i=0;
@@ -325,6 +366,7 @@ function fmt(n){
 const KEY='popcorn-brain-v1';
 let rec={score:0,round:0,chain:0,pops:0,mute:false};
 try{ Object.assign(rec,JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
+if(!rec.v){ rec.score*=10; rec.v=2; } // v2: one kernel is worth 10 points instead of 1
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(rec)); }catch(e){} };
 
 /* ---------- drawing the cast ---------- */
@@ -394,6 +436,9 @@ const ART={
   mirror:S(`<g transform="translate(-4 8) scale(.72)"><path d="${FLAME}" fill="#ff5a3c" stroke-width="4"/></g><g transform="translate(52 40) scale(-.72)"><path d="${FLAME}" fill="#1b9bd8" stroke-width="4"/></g>`),
   refill:S('<path d="M10 20h28l-4 24H14z" fill="#fff"/><path d="M17 20l2 24h5V20zM31 20l-2 24h3l4-24z" fill="#c8102e" stroke="none"/><path d="M10 20h28l-4 24H14z"/><path d="M10 20a6 6 0 0 1 5-9 8 8 0 0 1 15-3 7 7 0 0 1 8 12z" fill="#ffc21a"/>'),
   sweep:S('<path d="M36 4 25 24" stroke="#b8611b" stroke-width="5"/><path d="M17 21l15 8-5 14c-7 2-15-1-21-7 5-3 9-8 11-15z" fill="#ffc21a"/><path d="M15 30l-4 7M22 33l-3 8"/>'),
+  snow:S('<circle cx="18" cy="31" r="13" fill="#fff9ec"/><circle cx="37" cy="17" r="7" fill="#fff9ec"/><circle cx="44" cy="6" r="2.500" fill="#fff9ec"/><path d="M12 30a7 7 0 0 1 6-6" stroke="#e0a63a"/>'),
+  last:S('<circle cx="21" cy="29" r="15" fill="#3a0710"/><path d="M31 17l4-5c3-3 6-1 8-4" stroke="#b8611b"/><path d="M43 2v4M47 10h-3M38 3l2 3" stroke="#ffc21a"/><path d="M14 27a8 8 0 0 1 6-6" stroke="#fff"/>'),
+  mix:S('<path d="M5 24h38c0 11-8 18-19 18S5 35 5 24z" fill="#c8102e"/><circle cx="14" cy="18" r="6" fill="#37a04a"/><circle cx="34" cy="18" r="6" fill="#ff8a1f"/><circle cx="24" cy="13" r="7" fill="#ffe14d"/><path d="M5 24h38"/>'),
   second:S('<path d="M24 42C10 33 5 26 5 18a9.500 9.500 0 0 1 19-3 9.500 9.500 0 0 1 19 3c0 8-5 15-19 24z" fill="#ff5a5a"/><path d="M13 17a4 4 0 0 1 4-4" stroke="#fff"/>'),
 };
 function icon(id){
@@ -442,11 +487,12 @@ const buzz=ms=>{ if(!rec.mute) try{ navigator.vibrate&&navigator.vibrate(ms); }c
 
 /* ---------- state ---------- */
 const cv=$('cv'), ctx=cv.getContext('2d');
-let run, rd, phase='title', offers=[], W=1, H=1, px=1;
+let run, rd, phase='title', offers=[], rerolled=false, W=1, H=1, px=1;
 let hold=null, aim={x:0,y:0}, slow=1, freeze=0, shake=0, heat=0, spin=0, punch=0, shown=0, beatT=0, banner=null, lastCombo={n:0,m:1,t:9}, flash=0, endT=0, luck=0, pinned=0;
 let fly=[], bits=[], words=[], zaps=[];
 const PRAISE=[[20,'바삭!'],[40,'고소해!'],[70,'대박!'],[110,'폭발!'],[160,'뇌가 튀겨진다!'],[230,'팝콘 그 자체!'],[320,'우주 팝콘!']];
-const STATE=[[1,'아직 말랑한 뇌'],[4,'따끈해진 뇌'],[7,'바삭한 뇌'],[10,'고소한 뇌'],[13,'폭발 직전의 뇌'],[16,'완전한 팝콘 브레인']];
+const TIPS=['꾹 눌렀다 떼면 터진다','원이 노랄 때 떼면 더 넓게 터진다','한 번에 길게 이을수록 한 알 점수가 커진다','팬을 싹 비우면 점수가 2배','누를 때마다 옥수수가 새로 채워진다'];
+const STATE=[[1,'아직 말랑한 뇌'],[4,'따끈해진 뇌'],[7,'바삭한 뇌'],[10,'고소한 뇌'],[14,'폭발 직전의 뇌'],[20,'완전한 팝콘 브레인'],[30,'우주로 간 팝콘 브레인']];
 
 function fit(){
   const b=$('pan').getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,2);
@@ -492,6 +538,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{ if(e.target===cv) e.preventDefault(); },{passive:false});
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) release(false); });
 addEventListener('keydown',e=>{
+  if(paused) return;
   if(phase==='cards'&&'123'.includes(e.key)){ const b=$('list').children[e.key-1]; b&&b.click(); return; }
   if(document.activeElement!==cv&&document.activeElement!==document.body) return;
   const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
@@ -507,11 +554,11 @@ function react(ev){
   for(const e of ev){
     if(e.t==='tap'){ snd.tap(e.perfect); shake=Math.max(shake,e.perfect?7:3); buzz(e.perfect?25:10); if(e.perfect) say('딱 좋아! 연쇄 +5',e.x,clamp(e.y-e.R-14,40,H-30),24,'#ffe14d'); }
     if(e.t==='pop'){
-      snd.pop(e.k); punch=1; lastCombo={n:e.combo,m:e.mult,t:0}; heat=Math.min(1,heat+.012);
+      snd.pop(e.k); punch=1; lastCombo={n:e.combo,m:e.mult,t:0,each:Math.round(rd.worth/rd.mult)}; heat=Math.min(1,heat+.012);
       crumbs(e.x,e.y,e.k==='boss'?60:e.k==='king'?22:rd.pops.length>60?1:4,PUFF[e.k][0],e.k==='boss'?420:190);
       if(e.k==='chili') shake=Math.max(shake,6);
       if(e.k==='gold'){ say('+'+fmt(e.pts),e.x,e.y,26,'#ffe14d'); }
-      if(e.k==='butter'&&words.length<5) say('배수 +2',e.x,e.y,22,'#fff6b8');
+      if(e.k==='butter'&&words.length<5) say('배수 +1',e.x,e.y,22,'#fff6b8');
       if(e.k==='king'){ shake=Math.max(shake,11); freeze=.05; say('+'+fmt(e.pts),e.x,e.y,28); buzz(30); }
       if(e.k==='boss'){ shake=22; freeze=.16; flash=1; say('브레인 폭발!',W/2,H*.3,44,'#ffe14d',1.4); buzz([40,30,90]); }
       const p=PRAISE.find(p=>p[0]===e.combo); if(p){ words=words.filter(w=>!w.big); say(p[1],W/2,H*.24,42+Math.min(20,e.combo/12),'#ffe14d',1.1); words[words.length-1].big=true; shake=Math.max(shake,9); buzz(20); }
@@ -519,10 +566,11 @@ function react(ev){
     if(e.t==='leave'&&fly.length<170) fly.push({k:e.p.k,x:e.p.x,y:e.p.y,r:e.p.R*.6,t:0,l:.34+Math.random()*.16,v:Math.floor(e.p.seed*3),a:e.p.seed*6,x2:W*(.3+Math.random()*.4)});
     if(e.t==='zap'&&zaps.length<12) zaps.push({...e,t:0});
     if(e.t==='hurt'&&e.c.r>15){ snd.hurt(); crumbs(e.c.x,e.c.y,5,'#ffc21a',150); shake=Math.max(shake,4); }
+    if(e.t==='pour') say('옥수수 '+e.n+'알 추가!',W/2,H*.2,30,WHITE,1.2);
     if(e.t==='refill') say('리필!',W/2,H*.12,30,'#fff9ec');
     if(e.t==='pass'){ snd.pass(); freeze=Math.max(freeze,.07); slow=.18; flash=.7; $('hud').classList.add('pass'); say('목표 돌파!',W/2,H*.4,46,WHITE,1.2); buzz(35); }
     if(e.t==='chainEnd'){ step=0; if(e.n>=10) say(e.n+'연쇄',W/2,H*.52,36,WHITE,1); }
-    if(e.t==='sweep'){ snd.sweep(); flash=1; shake=Math.max(shake,12); say('싹쓸이! 점수 ×'+e.m,W/2,H*.34,44,'#ffe14d',1.5); }
+    if(e.t==='sweep'){ snd.sweep(); flash=1; shake=Math.max(shake,12); say('싹쓸이! 점수 '+e.m+'배',W/2,H*.34,44,'#ffe14d',1.5); }
     if(e.t==='win'){ snd.win(); phase='wait'; endT=1.15; luck=luckOf(rd.score/rd.target); }
     if(e.t==='lose'){ snd.lose(); phase='wait'; endT=.95; }
   }
@@ -530,18 +578,24 @@ function react(ev){
 }
 
 /* ---------- between rounds ---------- */
+const nowText=(u,n)=>u.now(n,run.up);
 function showCards(ids){
   phase='cards'; const over=rd.score/rd.target;
   offers=ids?ids.map(i=>UP[i]):draw(run,rec.pops+run.pops,luck);
   $('ct').textContent='재료 하나 골라라'; $('cl').textContent=ids?'':luck?`목표 ${Math.floor(over)}배 돌파! 귀한 재료가 잘 나온다`:'목표를 2배 넘기면 귀한 재료가 잘 나온다';
+  deal();
+}
+function deal(){
   const born=performance.now();
+  $('re').disabled=rerolled; $('re').textContent=rerolled?'다시 뽑기 끝':'다시 뽑기 (1번)';
   $('list').replaceChildren(...offers.map((u,i)=>{
     const b=document.createElement('button'), n=run.up[u.id]||0; b.className='card t'+u.tier; b.style.animationDelay=i*.08+'s';
-    b.innerHTML=`<div class="ic"></div><div><b>${u.name}<i>${['보통','별미','전설'][u.tier]}${n?' '+(n+1)+'단계':''}</i></b><span>${u.text}</span></div>`;
+    b.innerHTML=`<div class="ic"></div><div><b>${u.name}<i>${['보통','별미','전설'][u.tier]}${n?' '+(n+1)+'단계':''}</i></b><span>${u.text}</span><span class="now">${n||u.id==='salt'||u.id==='beat'||u.id==='finger'||u.id==='sweep'?nowText(u,n)+' → ':''}${nowText(u,n+1)}</span></div>`;
     b.firstChild.append(icon(u.id)); b.onclick=()=>{ if(phase!=='cards'||performance.now()-born<350) return; take(u.id); }; return b; }));
-  $('cards').hidden=false; offers.forEach((u,i)=>snd.deal(i,u.tier));
+  $('cards').hidden=false; $('cards').scrollTop=0; offers.forEach((u,i)=>snd.deal(i,u.tier));
 }
-function take(id){ snd.card(); buzz(12); run.up[id]=(run.up[id]||0)+1; run.round++; offers=[]; $('cards').hidden=true; chips(); phase='play'; begin(); }
+function take(id){ snd.card(); buzz(12); run.up[id]=(run.up[id]||0)+1; run.round++; offers=[]; rerolled=false; $('cards').hidden=true; chips(); phase='play'; begin(); }
+$('re').onclick=()=>{ if(phase!=='cards'||rerolled) return; rerolled=true; buzz(12); offers=draw(run,rec.pops+run.pops,luck,Math.random,offers); deal(); };
 function lose(){
   if(run.up.second&&!run.used){ run.used=true; delete run.up.second; chips(); phase='play'; begin(); banner.a='한 번 더!'; return; }
   phase='end';
@@ -562,6 +616,25 @@ $('go').onclick=()=>{ if(performance.now()-endT<300) return; wake(); snd.card();
 function muteIcon(){ $('mute').innerHTML=S('<path d="M6 18h8l11-9v30l-11-9H6z" fill="#c8102e"/>'+(rec.mute?'<path d="m32 18 11 12M43 18 32 30"/>':'<path d="M32 17a10 10 0 0 1 0 14M37 11a18 18 0 0 1 0 26"/>')); $('mute').setAttribute('aria-label',rec.mute?'소리 켜기':'소리 끄기'); }
 $('mute').onclick=()=>{ rec.mute=!rec.mute; save(); wake(); if(out) out.gain.value=rec.mute?0:.55; muteIcon(); };
 
+/* ---------- help: the game stands still while it is open ---------- */
+let paused=false;
+function help(on,mine){
+  if(on===paused) return; release(false); paused=on; $('help').hidden=!on; if(!on){ cv.focus({preventScroll:true}); return; }
+  const s=statsOf(run.up,run.round), rule=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`;
+  $('rules').innerHTML=rule('터뜨리기','팬을 꾹 누르면 원이 커진다. 손을 떼면 원 안의 알이 터진다. 원이 노랗게 변한 순간에 떼면 더 넓게 터지고 연쇄 5개를 덤으로 받는다.')
+    +rule('연쇄','터진 알은 옆에 있는 알도 터뜨린다. 이렇게 한 번에 이어진 수가 연쇄다.')
+    +rule('점수 배수',`연쇄 ${s.step}알마다 배수가 1씩 오른다. 한 알이 ${s.base}점일 때 배수가 ×3이면 한 알에 ${s.base*3}점을 받는다. 연쇄가 끝나면 ${run.up.butter?'버터로 올린 배수만 남는다':'다시 ×1부터다'}.`)
+    +rule('터치',`아래 불꽃이 남은 터치 수다. 한 판에 ${s.taps}번 누를 수 있고, 누를 때마다 옥수수가 새로 채워진다. 다 쓸 때까지 목표 점수를 못 넘으면 끝난다.`)
+    +rule('싹쓸이',`팬을 싹 비우면 그 판 점수가 ${s.sweep}배가 되고, 터치가 남았으면 팬이 다시 꽉 찬다.`)
+    +rule('재료','판을 깰 때마다 하나 고른다. 마음에 안 들면 한 번 다시 뽑을 수 있다. 점수만 올리기보다 많이 터지게 하는 재료와 섞는 편이 멀리 간다.')
+    +rule('목표','끝은 없다. 몇 판까지 가는지 겨루는 기록 게임이다.');
+  const own=Object.entries(run.up); $('mh').hidden=!own.length;
+  $('mine').replaceChildren(...own.map(([id,n])=>{ const u=UP[id], d=document.createElement('div'), t=document.createElement('div'); t.innerHTML=`<dt>${u.name}${n>1?' '+n+'단계':''}</dt><dd>${u.text}<br><span class="now">${nowText(u,n)}</span></dd>`; d.append(icon(id),t); return d; }));
+  $('help').scrollTop=0; if(mine&&own.length) $('mh').scrollIntoView(); $('hc').focus({preventScroll:true});
+}
+$('q').onclick=()=>help(!paused); $('have').onclick=()=>help(!paused,true); $('hc').onclick=()=>help(false);
+addEventListener('keydown',e=>{ if(e.key==='Escape') help(false); });
+
 /* ---------- frame ---------- */
 const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')})`;
 function text(s,x,y,size,c,line=.2){ ctx.font=`${size}px ${FAT}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round'; if(line){ ctx.strokeStyle=INK; ctx.lineWidth=size*line; ctx.strokeText(s,x,y); } ctx.fillStyle=c; ctx.fillText(s,x,y); }
@@ -573,7 +646,7 @@ const puffS=(k,v)=>sprite('p'+k+v,Math.max(20,26*px),1.12,g=>drawPuff(g,k,v));
 let prev=0, acc=0;
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(.05,(now-prev)/1000||0); prev=now; if(!rd) return;
+  const dt=Math.min(.05,(now-prev)/1000||0); prev=now; if(!rd||paused) return;
   const c=hold?charge():null;
   if(hold){ if(c.p&&!hold.was){ snd.tick(); buzz(8); } hold.was=c.p; if(holdSnd) holdSnd.o.frequency.value=170+c.c*420; }
   const want=hold?.32:1; slow+=(want-slow)*Math.min(1,dt*(hold?14:5));
@@ -626,7 +699,8 @@ function scene(dt,c){
     if(phase!=='title'||caught) text(caught+'알',hold.x,hold.y-full-20<20?hold.y+full+22:hold.y-full-20,24,c.p?'#ffe14d':WHITE);
   } else if(aim.on&&phase==='play'){ ctx.lineWidth=3; ctx.strokeStyle=WHITE; ctx.beginPath(); ctx.arc(aim.x,aim.y,14,0,TAU); ctx.stroke(); }
 
-  if(lastCombo.m>1&&lastCombo.t<1.1&&phase!=='title'){ const s='×'+fmt(lastCombo.m); ctx.globalAlpha=clamp((1.1-lastCombo.t)*3,0,1); text(s,W/2,H-52,wide(s,50+Math.min(34,lastCombo.m),W*.7)*(1+punch*.12),'#ffe14d',.2); ctx.globalAlpha=1; }
+  if(lastCombo.m>1&&lastCombo.t<1.1&&phase!=='title'){ const s='×'+fmt(lastCombo.m); ctx.globalAlpha=clamp((1.1-lastCombo.t)*3,0,1); text(s,W/2,H-74,wide(s,50+Math.min(34,lastCombo.m),W*.7)*(1+punch*.12),'#ffe14d',.2); const f=`한 알 ${fmt(lastCombo.each)}점 × ${fmt(lastCombo.m)}배 = ${fmt(lastCombo.each*lastCombo.m)}점`; text(f,W/2,H-24,wide(f,21,W*.92),WHITE,.24); ctx.globalAlpha=1; }
+  else if(phase==='play'&&!hold&&!banner&&!rd.busy&&rd.taps>0){ const f=rd.taps===1&&rd.s.last>1?'마지막 터치! 점수 '+rd.s.last.toFixed(1).replace('.0','')+'배':TIPS[run.round-1]; if(f) text(f,W/2,H-26,wide(f,21,W*.92),WHITE,.24); }
   for(const w of words){ w.t+=dt; const t=w.t/w.l, z=w.t<.12?.4+w.t/.12*.75:1.15-Math.min(.15,(w.t-.12)*1.2); ctx.globalAlpha=clamp((1-t)*4,0,1); const s=wide(w.s,w.size,W*.9)*z; ctx.font=`${s}px ${FAT}`; const m=ctx.measureText(w.s).width/2+6; text(w.s,m*2>W?W/2:clamp(w.x,m,W-m),w.y-t*26,s,w.c); } words=words.filter(w=>w.t<w.l); ctx.globalAlpha=1;
   if(banner&&phase==='play'){ banner.t+=dt; const t=banner.t, a=t<.15?t/.15:t>.95?Math.max(0,1-(t-.95)*5):1; ctx.globalAlpha=a; text(banner.a,W/2,H*.4,wide(banner.a,104,W*.85)*(t<.15?.6+a*.4:1),WHITE,.14); text(banner.b,W/2,H*.4+80,wide(banner.b,38,W*.85),'#ffe14d'); ctx.globalAlpha=1; if(t>1.2) banner=null; }
   if(flash>0&&!calm){ ctx.globalAlpha=flash*.55; ctx.fillStyle='#fff6d0'; ctx.fillRect(-30,-30,W+60,H+60); ctx.globalAlpha=1; }
@@ -639,13 +713,13 @@ function start(d){
   run=newRun(); const back=d&&d.run&&d.run.round>1;
   if(back){ run=d.run; phase='play'; $('title').hidden=true; }
   fit(); chips(); begin(); fit();
-  if(back&&d.offers&&d.offers.length) showCards(d.offers);
+  if(back&&d.offers&&d.offers.length) rerolled=!!d.rerolled, showCards(d.offers);
   new ResizeObserver(fit).observe($('pan'));
   document.fonts&&document.fonts.load(`40px "Bagel Fat One"`,'팝콘').catch(()=>{});
   requestAnimationFrame(frame);
 }
 const hot=window.claude&&window.claude.hot;
-hot&&hot.snapshot&&hot.snapshot(()=>phase==='end'||phase==='title'?{}:{run,offers:offers.map(u=>u.id)});
+hot&&hot.snapshot&&hot.snapshot(()=>phase==='end'||phase==='title'?{}:{run,rerolled,offers:offers.map(u=>u.id)});
 hot&&hot.ready?hot.ready(start):start((hot&&hot.data)||{});
 
 </script>
